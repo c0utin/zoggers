@@ -162,13 +162,13 @@ fn trimLeadingSlash(endpoint: []const u8) []const u8 {
 fn decodePayload(allocator: Allocator, payload_hex: []const u8) ![]u8 {
     if (payload_hex.len == 0) return allocator.alloc(u8, 0);
     if (!std.mem.startsWith(u8, payload_hex, "0x")) return error.InvalidHexPayload;
-    const hex = payload_hex[2..];
-    if ((hex.len & 1) != 0) return error.InvalidHexPayload;
-    const byte_len = hex.len / 2;
+    const hex_body = payload_hex[2..];
+    if ((hex_body.len & 1) != 0) return error.InvalidHexPayload;
+    const byte_len = hex_body.len / 2;
     const bytes = try allocator.alloc(u8, byte_len);
     errdefer allocator.free(bytes);
     if (byte_len == 0) return bytes;
-    _ = try std.fmt.hexToBytes(bytes, hex);
+    _ = try std.fmt.hexToBytes(bytes, hex_body);
     return bytes;
 }
 
