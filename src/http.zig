@@ -1,5 +1,4 @@
 const std = @import("std");
-const writer = std.io.getStdOut().writer();
 
 pub fn get(
     url: []const u8,
@@ -23,7 +22,7 @@ pub fn get(
 
     const size = try req.read(&readBuff);
 
-    try writer.print("\n{s} {d} status={d}\n{s}\n", .{ url, stop - start, req.response.status, readBuff[0..size] });
+    std.debug.print("\n{s} {d} status={d}\n{s}\n", .{ url, stop - start, req.response.status, readBuff[0..size] });
     const out = try allocator.alloc(u8, size);
     std.mem.copyForwards(u8, out, readBuff[0..size]);
     return out;
@@ -56,7 +55,7 @@ pub fn post(
 
     const size = try req.read(&readBuff);
 
-    try writer.print("\n{s} {d} status={d}\n{s}\n", .{ url, stop - start, req.response.status, readBuff[0..size] });
+    std.debug.print("\n{s} {d} status={d}\n{s}\n", .{ url, stop - start, req.response.status, readBuff[0..size] });
     const out = try allocator.alloc(u8, size);
     std.mem.copyForwards(u8, out, readBuff[0..size]);
     return out;

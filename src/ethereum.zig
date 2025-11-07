@@ -86,6 +86,7 @@ pub fn address_to_bytes(
 // Do all process of verification of a string to become a valid ethereum address
 pub fn hex_to_address(allocator: Allocator, addr: []const u8) !Address {
     const Hex = try checksum_eip55(allocator, addr);
+    defer allocator.free(Hex);
     if (!is_address(Hex)) {
         return error.InvalidAddress;
     }
