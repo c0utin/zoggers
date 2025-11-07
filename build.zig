@@ -1,4 +1,24 @@
 const std = @import("std");
+const builtin = std.builtin;
+
+const zig_version = std.SemanticVersion{
+    .major = 0,
+    .minor = 15,
+    .patch = 1,
+};
+
+// use zig 0.15.1
+comptime {
+    const zig_version_eq = zig_version.major == builtin.zig_version.major and
+        zig_version.minor == builtin.zig_version.minor and
+        (zig_version.patch == builtin.zig_version.patch);
+    if (!zig_version_eq) {
+        @compileError(std.fmt.comptimePrint(
+            "unsupported zig version: expected {any}, found {any}",
+            .{ zig_version, builtin.zig_version },
+        ));
+    }
+}
 
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
