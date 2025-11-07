@@ -1,5 +1,5 @@
 const std = @import("std");
-const builtin = std.builtin;
+const builtin = @import("builtin");
 
 const zig_version = std.SemanticVersion{
     .major = 0,
