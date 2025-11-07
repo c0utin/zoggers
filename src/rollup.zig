@@ -1,5 +1,6 @@
 const std = @import("std");
 const eth = @import("ethereum.zig");
+const hex = @import("hex.zig");
 
 const Allocator = std.mem.Allocator;
 
@@ -39,6 +40,32 @@ pub const Client = struct {
             .ok => try self.parseFinishResponse(response.body),
             else => error.UnexpectedStatus,
         };
+    }
+
+    pub fn notice(self: *Client, payload: []const u8) !void {
+        try self.sendPayloadRequest("notice", payload);
+    }
+
+    pub fn report(self: *Client, payload: []const u8) !void {
+        try self.sendPayloadRequest("report", payload);
+    }
+
+    pub fn exception(self: *Client, payload: []const u8) !void {
+        try self.sendPayloadRequest("exception", payload);
+    }
+
+    pub fn voucher(self: *Client, destination: eth.Address, payload: []const u8) !void {
+        const destination_hex = try hex.encodePrefixedLower(self.allocator, destination[0..]);
+        defer self.allocator.free(destination_hex);
+
+        const payload_hex = try hex.encodePrefixedLower(self.allocator, payload);
+        defer self.allocator.free(payload_hex);
+
+        const request = VoucherEnvelope{
+            .destination = destination_hex,
+            .payload = payload_hex,
+        };
+        try self.sendJson("voucher", request);
     }
 
     fn parseFinishResponse(self: *Client, body: []const u8) !FinishOutcome {
@@ -90,6 +117,24 @@ pub const Client = struct {
         const trimmed_endpoint = trimLeadingSlash(endpoint_raw);
         const needs_sep = if (self.server_url.len == 0 or self.server_url[self.server_url.len - 1] == '/') "" else "/";
         return std.fmt.allocPrint(self.allocator, "{s}{s}{s}", .{ self.server_url, needs_sep, trimmed_endpoint });
+    }
+
+    fn sendPayloadRequest(self: *Client, endpoint: []const u8, payload: []const u8) !void {
+        const payload_hex = try hex.encodePrefixedLower(self.allocator, payload);
+        defer self.allocator.free(payload_hex);
+
+        const request = PayloadEnvelope{ .payload = payload_hex };
+        try self.sendJson(endpoint, request);
+    }
+
+    fn sendJson(self: *Client, endpoint: []const u8, body: anytype) !void {
+        const serialized = try std.json.Stringify.valueAlloc(self.allocator, body, .{});
+        defer self.allocator.free(serialized);
+
+        var response = try self.postJson(endpoint, serialized);
+        defer response.deinit(self.allocator);
+
+        try ensureSuccessStatus(response.status);
     }
 };
 
@@ -182,6 +227,10 @@ const FinishPayload = struct {
     status: []const u8,
 };
 
+const PayloadEnvelope = struct {
+    payload: []const u8,
+};
+
 const HttpResponse = struct {
     status: std.http.Status,
     body: []u8,
@@ -197,6 +246,11 @@ const FinishEnvelope = struct {
 };
 
 const RequestType = enum { advance_state, inspect_state };
+
+const VoucherEnvelope = struct {
+    destination: []const u8,
+    payload: []const u8,
+};
 
 fn parseAdvanceRequest(allocator: Allocator, value: std.json.Value) !AdvanceRequest {
     const obj = try expectObject(value);
@@ -265,4 +319,11 @@ fn valueToU64(value: std.json.Value) !u64 {
 
 fn parseDecimalU64(s: []const u8) !u64 {
     return std.fmt.parseInt(u64, s, 10) catch return error.InvalidInteger;
+}
+
+fn ensureSuccessStatus(status: std.http.Status) !void {
+    return switch (status) {
+        .ok, .accepted, .created, .no_content => {},
+        else => error.UnexpectedStatus,
+    };
 }
