@@ -23,7 +23,7 @@ pub fn encodePrefixedLower(allocator: Allocator, bytes: []const u8) ![]u8 {
 pub const SliceLowerFormatter = struct {
     bytes: []const u8,
 
-    pub fn format(self: SliceLowerFormatter, comptime _: []const u8, _: std.fmt.FormatOptions, writer: anytype) !void {
+    pub fn format(self: SliceLowerFormatter, writer: anytype) !void {
         const lut = "0123456789abcdef";
         var buf: [2]u8 = undefined;
 
