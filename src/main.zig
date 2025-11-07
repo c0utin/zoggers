@@ -16,7 +16,7 @@ pub fn main() !void {
     const allocator = gpa.allocator();
 
     const address_book = try address.AddressBook.init(allocator);
-    log.info("loaded Cartesi address book, ERC20 portal 0x{any}", .{
+    log.info("loaded Cartesi address book, ERC20 portal 0x{f}", .{
         hex.fmtSliceLower(address_book.ERC20Portal[0..]),
     });
 
@@ -51,7 +51,7 @@ pub fn main() !void {
 
 fn handleAdvance(request: *const rollup.AdvanceRequest) !void {
     log.info(
-        "advance epoch={d} input={d} sender=0x{any} payload_bytes={d}",
+        "advance epoch={d} input={d} sender=0x{f} payload_bytes={d}",
         .{
             request.metadata.epoch_index,
             request.metadata.input_index,
@@ -61,13 +61,13 @@ fn handleAdvance(request: *const rollup.AdvanceRequest) !void {
     );
 
     if (request.payload.len > 0) {
-        log.info("advance payload hex=0x{any}", .{hex.fmtSliceLower(request.payload)});
+        log.info("advance payload hex=0x{f}", .{hex.fmtSliceLower(request.payload)});
     }
 }
 
 fn handleInspect(request: *const rollup.InspectRequest) !void {
     log.info("inspect payload_bytes={d}", .{request.payload.len});
     if (request.payload.len > 0) {
-        log.info("inspect payload hex=0x{any}", .{hex.fmtSliceLower(request.payload)});
+        log.info("inspect payload hex=0x{f}", .{hex.fmtSliceLower(request.payload)});
     }
 }
