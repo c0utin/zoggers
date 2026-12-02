@@ -1,5 +1,9 @@
-zig-out/
-*zig-cache/
-
-#docs
-book
+.godot/
+.import/
+android/build/
+android/.gradle/
+export.cfg
+export_presets.cfg
+*.apk
+*.aab
+*.keystore
