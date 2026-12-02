@@ -1,0 +1,26 @@
+{
+    "schema_version":  1,
+    "id":  "orchestrator",
+    "number":  0,
+    "dir":  "agents/orchestrator",
+    "name":  "Lab Orchestrator",
+    "role":  "coordinator",
+    "skill":  "lab-orchestrator",
+    "mission":  "Coordinate the Game Lab auto-prompter cycle across all 9 pillars with PDCA loops, autonomous web-intel feature discovery, prod-incident preemption, and human gates.",
+    "inside_sensors":  [
+                           "lab/config/registry.json",
+                           "lab/config/cycle.json",
+                           "games/\u003cslug\u003e/lab/memory.json",
+                           "games/\u003cslug\u003e/lab/state.json",
+                           "lab/inbox/*.json"
+                       ],
+    "outside_sensors":  [
+                            "External scheduler ticks",
+                            "Incoming prod alerts \u0026 market signals"
+                        ],
+    "human_gates":  [
+                        "explore",
+                        "define",
+                        "release"
+                    ]
+}

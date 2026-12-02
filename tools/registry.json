@@ -1,0 +1,358 @@
+{
+  "schema_version": 1,
+  "tools": [
+    {
+      "id": "lab.status",
+      "category": "workflow",
+      "summary": "Show factory status across all games: cycle, stage, pending tasks, incidents, PDCA count, and gate status.",
+      "tags": ["status", "dashboard", "games", "stage", "overview", "incidents"],
+      "handler": "builtin:status",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "game": { "type": "string", "description": "Optional game slug to filter." }
+        },
+        "required": []
+      }
+    },
+    {
+      "id": "lab.next",
+      "category": "workflow",
+      "summary": "Compute the next auto-prompt dispatch (lazy or full) or human gate brief for a game.",
+      "tags": ["next", "prompt", "dispatch", "autoprompt", "scheduler", "lazy"],
+      "handler": "builtin:next",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "game": { "type": "string", "description": "Optional game slug." },
+          "context": { "type": "string", "enum": ["lazy", "full"], "default": "lazy" },
+          "dry_run": { "type": "boolean", "default": false }
+        },
+        "required": []
+      }
+    },
+    {
+      "id": "lab.context.load",
+      "category": "memory",
+      "summary": "Lazy-load one focused context slice (constraints, audience, aesthetics, runtime, decisions, agent, sensors, pdca, radar).",
+      "tags": ["context", "lazy", "slice", "constraints", "runtime", "audience", "radar", "memory"],
+      "handler": "builtin:context",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "game": { "type": "string" },
+          "slice": { "type": "string", "enum": ["constraints", "audience", "aesthetics", "runtime", "decisions", "agent", "sensors", "pdca", "radar"] },
+          "pillar": { "type": "string", "description": "Required when slice is 'agent' or 'sensors'." },
+          "feature": { "type": "string", "description": "Optional feature ID when slice is 'pdca'." }
+        },
+        "required": ["game", "slice"]
+      }
+    },
+    {
+      "id": "lab.memory.show",
+      "category": "memory",
+      "summary": "Read a game's full Central Memory (games/<slug>/lab/memory.json).",
+      "tags": ["memory", "central", "source of truth", "read", "constraints", "target user", "genre"],
+      "handler": "builtin:memory_show",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "game": { "type": "string" }
+        },
+        "required": ["game"]
+      }
+    },
+    {
+      "id": "lab.memory.update",
+      "category": "memory",
+      "summary": "Update a game's Central Memory: add constraint, non-goal, decision, do-not-repeat lesson, or set core field.",
+      "tags": ["memory", "update", "constraint", "non-goal", "decision", "do-not-repeat", "genre"],
+      "handler": "builtin:memory_update",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "game": { "type": "string" },
+          "action": { "type": "string", "enum": ["add-constraint", "add-non-goal", "add-decision", "add-dont-repeat", "set"] },
+          "value": { "type": "string" },
+          "field": { "type": "string", "description": "Required when action is 'set'." },
+          "rationale": { "type": "string", "description": "Optional rationale when action is 'add-decision'." }
+        },
+        "required": ["game", "action", "value"]
+      }
+    },
+    {
+      "id": "lab.pdca.propose",
+      "category": "pdca",
+      "summary": "Autonomously propose a scored PDCA feature card (ROI = Impact*Confidence*Novelty/Effort) and queue Plan->Do->Check->Act.",
+      "tags": ["pdca", "propose", "feature", "hypothesis", "backlog", "roi", "autonomous"],
+      "handler": "builtin:propose",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "game": { "type": "string" },
+          "title": { "type": "string" },
+          "hypothesis": { "type": "string" },
+          "outside_evidence": { "type": "string" },
+          "inside_evidence": { "type": "string" },
+          "check_metric": { "type": "string" },
+          "impact": { "type": "integer", "default": 4 },
+          "confidence": { "type": "integer", "default": 4 },
+          "novelty": { "type": "integer", "default": 4 },
+          "effort": { "type": "integer", "default": 2 },
+          "owner_pillar": { "type": "string", "default": "dev-tools" },
+          "auto_queue": { "type": "boolean", "default": true }
+        },
+        "required": ["game", "title", "hypothesis", "outside_evidence", "inside_evidence", "check_metric"]
+      }
+    },
+    {
+      "id": "lab.pdca.act",
+      "category": "pdca",
+      "summary": "Close a PDCA loop with verdict standardize, iterate, or revert (auto-logs to pdca-log.md & Central Memory).",
+      "tags": ["pdca", "act", "verdict", "standardize", "iterate", "revert", "retro"],
+      "handler": "builtin:pdca_act",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "game": { "type": "string" },
+          "feature": { "type": "string" },
+          "verdict": { "type": "string", "enum": ["standardize", "iterate", "revert"] },
+          "notes": { "type": "string", "default": "" }
+        },
+        "required": ["game", "feature", "verdict"]
+      }
+    },
+    {
+      "id": "lab.radar.mark",
+      "category": "research",
+      "summary": "Record completion of a live web market/trend scan or mark a game's market radar stale to trigger auto-discovery.",
+      "tags": ["radar", "market", "web", "trends", "research", "competitors", "stale"],
+      "handler": "builtin:radar",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "game": { "type": "string" },
+          "summary": { "type": "string", "default": "" },
+          "stale": { "type": "boolean", "default": false }
+        },
+        "required": ["game"]
+      }
+    },
+    {
+      "id": "lab.signal.create",
+      "category": "ops",
+      "summary": "Inject an outside or inside signal (prod-incident, market, player-feedback, feature-idea) into lab/inbox.",
+      "tags": ["signal", "inbox", "prod", "incident", "bug", "crash", "feedback", "market"],
+      "handler": "builtin:signal",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "game": { "type": "string" },
+          "type": { "type": "string", "enum": ["prod-incident", "market", "player-feedback", "feature-idea"] },
+          "title": { "type": "string" },
+          "summary": { "type": "string" },
+          "severity": { "type": "string", "enum": ["critical", "high", "normal", "low"] },
+          "source": { "type": "string", "default": "tool-call" }
+        },
+        "required": ["game", "type", "title", "summary"]
+      }
+    },
+    {
+      "id": "lab.task.complete",
+      "category": "workflow",
+      "summary": "Mark an assigned pillar task complete with handoff notes.",
+      "tags": ["complete", "task", "done", "handoff", "workflow"],
+      "handler": "builtin:complete",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "game": { "type": "string" },
+          "task": { "type": "string" },
+          "notes": { "type": "string", "default": "" }
+        },
+        "required": ["game", "task"]
+      }
+    },
+    {
+      "id": "lab.gate.approve",
+      "category": "workflow",
+      "summary": "Approve a human stage gate (explore, define, release) and advance the game to the next stage.",
+      "tags": ["gate", "approve", "human", "stage", "advance", "release"],
+      "handler": "builtin:approve",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "game": { "type": "string" },
+          "gate": { "type": "string", "enum": ["explore", "define", "release"] },
+          "by": { "type": "string", "default": "human" },
+          "notes": { "type": "string", "default": "" }
+        },
+        "required": ["game", "gate"]
+      }
+    },
+    {
+      "id": "lab.gate.reject",
+      "category": "workflow",
+      "summary": "Reject a human stage gate and automatically queue a high-priority rework task.",
+      "tags": ["gate", "reject", "rework", "feedback", "human"],
+      "handler": "builtin:reject",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "game": { "type": "string" },
+          "gate": { "type": "string", "enum": ["explore", "define", "release"] },
+          "notes": { "type": "string" }
+        },
+        "required": ["game", "gate", "notes"]
+      }
+    },
+    {
+      "id": "lab.doctor",
+      "category": "ops",
+      "summary": "Audit monorepo Source-of-Truth integrity across agents, skills, tools, cycle, Central Memory, and Lab Kit sync.",
+      "tags": ["doctor", "audit", "integrity", "health", "verify", "source of truth"],
+      "handler": "builtin:doctor",
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "id": "game.scaffold",
+      "category": "game",
+      "summary": "Scaffold a brand-new Godot 4 game package in the factory with Central Memory and synced Lab Kit.",
+      "tags": ["new-game", "scaffold", "create", "factory", "godot", "game"],
+      "handler": "builtin:new_game",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "slug": { "type": "string" },
+          "name": { "type": "string" },
+          "pitch": { "type": "string", "default": "" }
+        },
+        "required": ["slug", "name"]
+      }
+    },
+    {
+      "id": "godot.sync_kit",
+      "category": "godot",
+      "summary": "Sync reusable shared/godot/core/*.gd Lab Kit modules into a game's addons/lab_kit/ folder.",
+      "tags": ["godot", "sync", "shared", "lab_kit", "modules", "copy"],
+      "handler": "builtin:godot_sync_kit",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "game": { "type": "string" }
+        },
+        "required": ["game"]
+      }
+    },
+    {
+      "id": "godot.validate",
+      "category": "godot",
+      "summary": "Run headless Godot 4 validation on a game project if godot/godot4 is installed in PATH.",
+      "tags": ["godot", "headless", "validate", "compile", "parse", "check", "qa"],
+      "handler": "builtin:godot_validate",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "game": { "type": "string" }
+        },
+        "required": ["game"]
+      }
+    },
+    {
+      "id": "game.verify",
+      "category": "qa",
+      "summary": "Run a game's static/gameplay verification suite (e.g. Hex Turf Lab Kit parity, GDScript refs, and board connectivity).",
+      "tags": ["verify", "test", "qa", "hex-turf", "check", "static", "geometry"],
+      "handler": "builtin:game_verify",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "game": { "type": "string" }
+        },
+        "required": ["game"]
+      }
+    },
+    {
+      "id": "repo.git_status",
+      "category": "ops",
+      "summary": "Inspect git branch, working tree status, and recent commits (inside codebase sensor).",
+      "tags": ["git", "status", "commits", "diff", "repo", "inside", "sensor"],
+      "handler": "builtin:git_status",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "commits": { "type": "integer", "default": 5 }
+        },
+        "required": []
+      }
+    },
+    {
+      "id": "amp.thread.get",
+      "category": "ops",
+      "summary": "Fetch metadata/messages for an Amp thread via GET /api/v2/threads/{id}/messages using AMP_TOKEN from .env.",
+      "tags": ["amp", "thread", "messages", "read", "orb", "api", "inspect"],
+      "handler": "builtin:amp_thread_get",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "thread_id": { "type": "string", "description": "Amp thread ID (e.g. T-01a2379a-c942-7309-8630-c75ae88684b3)." },
+          "limit": { "type": "integer", "default": 20 }
+        },
+        "required": ["thread_id"]
+      }
+    },
+    {
+      "id": "amp.thread.reply",
+      "category": "ops",
+      "summary": "Post a follow-up message to an existing Amp orb thread via POST /api/v2/threads/{id}/messages.",
+      "tags": ["amp", "thread", "reply", "followup", "message", "orb", "api"],
+      "handler": "builtin:amp_thread_reply",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "thread_id": { "type": "string", "description": "Existing Amp thread ID." },
+          "message": { "type": "string", "description": "Follow-up message text." }
+        },
+        "required": ["thread_id", "message"]
+      }
+    },
+    {
+      "id": "amp.thread.create",
+      "category": "ops",
+      "summary": "Create and launch a remote Amp orb thread via POST /api/v2/threads (Thread Creation API).",
+      "tags": ["amp", "thread", "create", "orb", "remote", "dispatch", "api"],
+      "handler": "builtin:amp_thread_create",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "project": { "type": "string", "description": "Project UUID or namespace/name (defaults to AMP_PROJECT from .env)." },
+          "message": { "type": "string", "description": "First user message / task instructions for the Amp orb." },
+          "title": { "type": "string", "description": "Optional custom thread title." },
+          "agent_mode": { "type": "string", "description": "Optional Amp agentMode (e.g. 'medium')." },
+          "labels": { "type": "array", "items": { "type": "string" }, "description": "Optional lowercase labels." }
+        },
+        "required": ["message"]
+      }
+    },
+    {
+      "id": "amp.compile",
+      "category": "godot",
+      "summary": "Compile and validate the entire Game Lab monorepo (Godot 4 headless checks, Lab Kit sync, Python tests, doctor) on a remote Amp orb via Thread Creation API.",
+      "tags": ["amp", "compile", "build", "godot", "orb", "ci", "validate", "all"],
+      "handler": "builtin:amp_compile",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "project": { "type": "string", "description": "Optional project UUID or namespace/name override (defaults to AMP_PROJECT from .env)." },
+          "game": { "type": "string", "description": "Optional single game slug to compile, or omit/'all' to compile every registered game." },
+          "export_web": { "type": "boolean", "default": false, "description": "If true, also attempt Godot HTML5/Web export when export templates are installed." }
+        },
+        "required": []
+      }
+    }
+  ]
+}

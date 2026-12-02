@@ -1,15 +1,35 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-printf '%s\n' 'Checking Godot 4 toolchain...'
-if command -v godot >/dev/null 2>&1; then
+printf '%s\n' 'Checking Game Lab toolchain (Godot 4 + Python 3)...'
 
+if command -v godot >/dev/null 2>&1; then
+  printf 'Godot: '
   godot --version
 elif command -v godot4 >/dev/null 2>&1; then
+  printf 'Godot: '
   godot4 --version
 else
-  printf '%s\n' 'Godot 4 is not installed in this orb.' \
-    'Install Godot 4.x and Android export templates to run or export the game.'
+  printf '%s\n' \
+    'Godot 4 is not installed in this environment.' \
+    'Install Godot 4.3+ and Android/Web export templates to validate or export games.'
 fi
 
-printf '%s\n' 'Project setup check complete.'
+if command -v python3 >/dev/null 2>&1; then
+  printf 'Python: '
+  python3 --version
+elif command -v python >/dev/null 2>&1; then
+  printf 'Python: '
+  python --version
+else
+  printf '%s\n' 'Python 3 not found. On Windows you can also run lab/clanker.ps1 via PowerShell.'
+fi
+
+printf '%s\n' 'Registered games:'
+for dir in games/*; do
+  if [ -f "$dir/project.godot" ]; then
+    printf '  - %s\n' "$dir"
+  fi
+done
+
+printf '%s\n' 'Game Lab setup check complete.'

@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "game": "{{GAME_SLUG}}",
+  "title": "{{GAME_NAME}}",
+  "updated_at": "{{TIMESTAMP}}",
+  "genre": "TBD (define in Explore/Define)",
+  "subgenre": "TBD",
+  "north_star_objective": "{{PITCH}}",
+  "core_fantasy": "TBD — what feeling should the player experience in the first 30 seconds?",
+  "unique_hook": "TBD — the 1-sentence differentiator vs top reference games.",
+  "target_user": {
+    "primary_persona": "Portrait mobile & quick-break web players",
+    "play_context": "One-hand portrait sessions (1-5 minutes) on commute or short breaks",
+    "skill_profile": "Easy to grasp in <10 seconds, rewarding to master over repeated runs",
+    "motivations": ["Quick tactical mastery", "Tactile feedback", "Beat personal best / daily board"]
+  },
+  "platforms": ["android-portrait", "web-html5"],
+  "monetization_stance": "Player-respecting: zero forced interstitial ads, zero energy timers, zero pay-to-win.",
+  "design_constraints": [
+    "Portrait 480x854 canvas_items layout playable comfortably with one thumb (touch + mouse parity).",
+    "Godot 4.3+ GL Compatibility renderer targeting 60fps on mid/low-end mobile GPUs.",
+    "Zero-tutorial 10-second rule: rules and legal actions must be visually legible on screen.",
+    "Frictionless instant rematch (<= 1 tap from Game Over)."
+  ],
+  "non_goals": [
+    "No predatory hyper-casual ad spam or energy gates.",
+    "No mandatory account login or cloud backend required to play v1."
+  ],
+  "gameplay_pillars": [
+    "Tight, readable core loop",
+    "Tactile audio-visual feedback on every action",
+    "High replayability via escalating challenge or daily seed"
+  ],
+  "aesthetic_identity": {
+    "visual_style": "Clean, high-contrast procedural geometry readable on small screens",
+    "palette_summary": "LabPalette dark navy surface with high-contrast colorblind-aware accents",
+    "audio_identity": "Crisp zero-asset procedural synth feedback (LabSfxSynth)",
+    "ui_principles": "Minimal chrome, >= 44px touch targets, clear hierarchy"
+  },
+  "key_metrics": {
+    "target_session_sec": "60-180",
+    "onboarding_clarity_sec": "<10",
+    "retention_anchor": "Personal best + Daily challenge"
+  },
+  "runtime_config": {},
+  "decisions_log": [],
+  "do_not_repeat": []
+}

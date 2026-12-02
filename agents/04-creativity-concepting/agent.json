@@ -1,0 +1,33 @@
+{
+    "schema_version":  1,
+    "id":  "creativity-concepting",
+    "number":  4,
+    "dir":  "agents/04-creativity-concepting",
+    "name":  "Creativity \u0026 Concepting",
+    "role":  "pillar",
+    "skill":  "pillar-creativity-concepting",
+    "mission":  "Generate memorable themes, settings, characters, mechanics, mood boards, and rapid experiments.",
+    "inside_sensors":  [
+                           "games/\u003cslug\u003e/lab/memory.json",
+                           "lab/config/registry.json",
+                           "games/\u003cslug\u003e/lab/docs/01-explore-brief.md",
+                           "shared/godot/core/palette_tokens.gd"
+                       ],
+    "outside_sensors":  [
+                            "Visual/thematic trends in indie \u0026 mobile games",
+                            "Game jam mechanics \u0026 tabletop/boardgame inspiration",
+                            "Cross-genre mashup ideas"
+                        ],
+    "owns_stages":  [
+                        "explore"
+                    ],
+    "supports_stages":  [
+                            "define",
+                            "prototype"
+                        ],
+    "handles_prod_incidents":  false,
+    "kpis":  [
+                 "3+ distinct concept hooks per Explore cycle",
+                 "High screenshot readability"
+             ]
+}

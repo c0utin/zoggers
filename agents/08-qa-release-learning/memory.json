@@ -1,0 +1,14 @@
+{
+    "schema_version":  1,
+    "agent":  "qa-release-learning",
+    "pillar_number":  8,
+    "updated_at":  "2026-12-02T22:45:00Z",
+    "cross_game_patterns":  [
+
+                            ],
+    "checklists":  [
+                       "Zero P0/P1 bugs at Release gate",
+                       "Verified rollback \u0026 telemetry hooks",
+                       "Actionable post-launch retro"
+                   ]
+}

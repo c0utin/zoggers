@@ -1,0 +1,36 @@
+{
+    "schema_version":  1,
+    "id":  "direction-product",
+    "number":  1,
+    "dir":  "agents/01-direction-product",
+    "name":  "Direction \u0026 Product",
+    "role":  "pillar",
+    "skill":  "pillar-direction-product",
+    "mission":  "Define who the game is for, target platform, goals, scope, and what makes it worth playing.",
+    "inside_sensors":  [
+                           "games/\u003cslug\u003e/lab/memory.json",
+                           "lab/config/registry.json",
+                           "games/\u003cslug\u003e/lab/state.json",
+                           "games/\u003cslug\u003e/lab/docs/01-explore-brief.md",
+                           "games/\u003cslug\u003e/lab/docs/07-learn-retro.md"
+                       ],
+    "outside_sensors":  [
+                            "App store charts \u0026 genre positioning",
+                            "Platform policies (Android Google Play, Web/itch.io, iOS)",
+                            "Player retention \u0026 monetization benchmarks"
+                        ],
+    "owns_stages":  [
+                        "explore",
+                        "learn"
+                    ],
+    "supports_stages":  [
+                            "define",
+                            "release"
+                        ],
+    "handles_prod_incidents":  false,
+    "kpis":  [
+                 "Clear target audience",
+                 "Time-to-prototype \u003c= 1 sprint",
+                 "Validated retention/fun hook"
+             ]
+}

@@ -1,0 +1,13 @@
+{
+    "schema_version":  1,
+    "agent":  "research-validation",
+    "pillar_number":  2,
+    "updated_at":  "2026-12-02T22:45:00Z",
+    "cross_game_patterns":  [
+
+                            ],
+    "checklists":  [
+                       "Evidence-backed opportunity briefs",
+                       "Top 3 risky assumptions tested before Build"
+                   ]
+}

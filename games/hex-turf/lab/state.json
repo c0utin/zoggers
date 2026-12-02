@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "game": "hex-turf",
+  "name": "Hex Turf",
+  "cycle": 1,
+  "stage": "build",
+  "market_scan_interval_days": 7,
+  "last_market_scan_at": "2026-12-02T22:25:00Z",
+  "market_scan_due": false,
+  "gates": {
+    "explore": {
+      "status": "approved",
+      "approved_by": "seed",
+      "approved_at": "2026-12-02T22:00:00Z",
+      "notes": "Explore brief + live market radar completed."
+    },
+    "define": {
+      "status": "approved",
+      "approved_by": "seed",
+      "approved_at": "2026-12-02T22:05:00Z",
+      "notes": "GDD and Art/Audio tokens approved."
+    },
+    "release": {
+      "status": "pending",
+      "approved_by": null,
+      "approved_at": null,
+      "notes": ""
+    }
+  },
+  "tasks": [
+    {
+      "id": "pdca-feat-shareable-daily-card-plan",
+      "stage": "build",
+      "pillar": "game-design",
+      "type": "pdca-plan",
+      "priority": "high",
+      "feature_id": "feat-shareable-daily-card",
+      "title": "[PDCA PLAN] Shareable Emoji Daily Turf Result Card",
+      "description": "Specify exact 5-line spoiler-free emoji summary layout, SHARE button placement on DAILY Game Over overlay, and clipboard confirmation toast.",
+      "artifact": "lab/backlog.json",
+      "status": "pending",
+      "depends_on": null,
+      "created_at": "2026-12-02T22:35:00Z",
+      "completed_at": null,
+      "notes": ""
+    },
+    {
+      "id": "pdca-feat-shareable-daily-card-do",
+      "stage": "build",
+      "pillar": "dev-tools",
+      "type": "pdca-do",
+      "priority": "high",
+      "feature_id": "feat-shareable-daily-card",
+      "title": "[PDCA DO] Implement Shareable Emoji Daily Turf Result Card",
+      "description": "Implement 1-tap SHARE RESULT button using DisplayServer.clipboard_set() with toast confirmation and telemetry event daily_share_copied.",
+      "artifact": "lab/docs/04-build-spec.md",
+      "status": "pending",
+      "depends_on": "pdca-feat-shareable-daily-card-plan",
+      "created_at": "2026-12-02T22:35:00Z",
+      "completed_at": null,
+      "notes": ""
+    },
+    {
+      "id": "pdca-feat-shareable-daily-card-check",
+      "stage": "build",
+      "pillar": "qa-release-learning",
+      "type": "pdca-check",
+      "priority": "high",
+      "feature_id": "feat-shareable-daily-card",
+      "title": "[PDCA CHECK] Verify Shareable Emoji Daily Turf Result Card",
+      "description": "Verify clipboard output format, zero errors on headless/web/mobile fallback, and clean overlay hitboxes.",
+      "artifact": "lab/pdca-log.md",
+      "status": "pending",
+      "depends_on": "pdca-feat-shareable-daily-card-do",
+      "created_at": "2026-12-02T22:35:00Z",
+      "completed_at": null,
+      "notes": ""
+    },
+    {
+      "id": "pdca-feat-shareable-daily-card-act",
+      "stage": "build",
+      "pillar": "direction-product",
+      "type": "pdca-act",
+      "priority": "high",
+      "feature_id": "feat-shareable-daily-card",
+      "title": "[PDCA ACT] Verdict for Shareable Emoji Daily Turf Result Card",
+      "description": "Review Check results and run clanker pdca-act with verdict standardize, iterate, or revert.",
+      "artifact": "lab/pdca-log.md",
+      "status": "pending",
+      "depends_on": "pdca-feat-shareable-daily-card-check",
+      "created_at": "2026-12-02T22:35:00Z",
+      "completed_at": null,
+      "notes": ""
+    },
+    {
+      "id": "build-ops-check",
+      "stage": "build",
+      "pillar": "production-ops",
+      "type": "stage-task",
+      "priority": "normal",
+      "title": "Verify documentation, license ledger, and release branch hygiene",
+      "description": "Audit third-party licenses (currently 100% procedural original), update 04-build-spec.md, and verify clean build readiness.",
+      "artifact": "lab/docs/04-build-spec.md",
+      "status": "pending",
+      "depends_on": null,
+      "created_at": "2026-12-02T22:35:00Z",
+      "completed_at": null,
+      "notes": ""
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-02T22:25:00Z",
+      "event": "market_scan_completed",
+      "summary": "Live web research on Polytopia, Antiyoy, Hexa Sort, hybrid-casual 2025-2026 retention & hex roguelite twists."
+    },
+    {
+      "at": "2026-12-02T22:35:00Z",
+      "event": "pdca_cycle_1_standardized",
+      "features": ["feat-flank-preview-cascades", "feat-roguelite-run-perks", "feat-daily-seeded-board"]
+    }
+  ]
+}

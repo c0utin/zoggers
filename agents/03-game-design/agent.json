@@ -1,0 +1,35 @@
+{
+    "schema_version":  1,
+    "id":  "game-design",
+    "number":  3,
+    "dir":  "agents/03-game-design",
+    "name":  "Game Design",
+    "role":  "pillar",
+    "skill":  "pillar-game-design",
+    "mission":  "Craft the core loop, rules, mechanics, progression, balance, UX, accessibility, and fair monetization design.",
+    "inside_sensors":  [
+                           "games/\u003cslug\u003e/lab/memory.json",
+                           "games/\u003cslug\u003e/lab/docs/02-define-gdd.md",
+                           "games/\u003cslug\u003e/scripts/*.gd",
+                           "games/\u003cslug\u003e/lab/docs/03-prototype-log.md"
+                       ],
+    "outside_sensors":  [
+                            "Best-in-class mobile portrait UX patterns",
+                            "Accessibility guidelines (colorblind-safe palettes, one-hand ergonomics)",
+                            "Live-ops \u0026 progression curves in comparable games"
+                        ],
+    "owns_stages":  [
+                        "define",
+                        "prototype"
+                    ],
+    "supports_stages":  [
+                            "build",
+                            "learn"
+                        ],
+    "handles_prod_incidents":  false,
+    "kpis":  [
+                 "Sub-10s onboarding comprehension",
+                 "Tight core loop clarity",
+                 "Zero unfair paywalls"
+             ]
+}

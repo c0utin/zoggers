@@ -1,0 +1,33 @@
+{
+    "schema_version":  1,
+    "id":  "art-audio-direction",
+    "number":  5,
+    "dir":  "agents/05-art-audio-direction",
+    "name":  "Art \u0026 Audio Direction",
+    "role":  "pillar",
+    "skill":  "pillar-art-audio-direction",
+    "mission":  "Establish visual identity, style guides, color and UI systems, sound, music, and consistency across the game.",
+    "inside_sensors":  [
+                           "games/\u003cslug\u003e/lab/memory.json",
+                           "games/\u003cslug\u003e/lab/docs/02-define-gdd.md",
+                           "shared/godot/core/palette_tokens.gd",
+                           "shared/godot/core/sfx_synth.gd"
+                       ],
+    "outside_sensors":  [
+                            "Mobile readability standards (small screens, outdoor glare)",
+                            "Cohesive tactile audio/haptic design references",
+                            "UI motion \u0026 juice benchmarks"
+                        ],
+    "owns_stages":  [
+                        "define"
+                    ],
+    "supports_stages":  [
+                            "build",
+                            "test"
+                        ],
+    "handles_prod_incidents":  false,
+    "kpis":  [
+                 "Unified palette/typography tokens",
+                 "Distinct audio feedback for every player action"
+             ]
+}

@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "game": "zoggers",
+  "title": "Zoggers",
+  "updated_at": "2026-12-02T22:40:00Z",
+  "genre": "Arcade Reflex",
+  "subgenre": "Portrait One-Thumb Catcher",
+  "north_star_objective": "Provide a razor-sharp, zero-asset, instant-launch 60-second portrait arcade orb-catcher that doubles as the factory's lightweight baseline benchmark.",
+  "core_fantasy": "Entering flow state catching increasingly rapid glowing neon orbs with effortless thumb sweeps.",
+  "unique_hook": "Pure zero-latency tap-or-drag arcade precision with clean geometric glow visuals and instant restart.",
+  "target_user": {
+    "primary_persona": "Casual arcade mobile & browser players looking for a 30-90 second reflex score-chaser",
+    "play_context": "One-hand portrait quick bursts anywhere, offline-ready",
+    "skill_profile": "Instant 2-second comprehension; escalating speed curve rewards rhythm and anticipation",
+    "motivations": ["Beat personal high score", "Clean tactile audiovisual juice", "Zero-friction restarts"]
+  },
+  "platforms": ["android-portrait", "web-html5"],
+  "monetization_stance": "100% free arcade showcase; zero ads or microtransactions.",
+  "design_constraints": [
+    "Portrait 480x854 canvas_items stretch, single-thumb tap or horizontal drag with mouse parity.",
+    "Zero external image/audio files — procedural CanvasItem drawing and LabSfxSynth only.",
+    "3 misses end the run; 1 tap anywhere restarts cleanly with zero state leaks.",
+    "Godot 4.3+ GL Compatibility renderer at locked 60fps."
+  ],
+  "non_goals": [
+    "No multi-screen menus, shops, or meta currencies.",
+    "No third-party texture packs or heavy shader dependencies."
+  ],
+  "gameplay_pillars": [
+    "Zero-latency horizontal catch responsiveness",
+    "Smoothly escalating spawn rate & orb speed",
+    "Crisp visual & audio feedback on catches, streaks, and misses"
+  ],
+  "aesthetic_identity": {
+    "visual_style": "Minimalist deep-space neon rings and glowing orbs",
+    "palette_summary": "Deep navy background with teal (#5eead4), violet (#a78bfa), amber (#fbbf24), and coral (#fb7185) orbs",
+    "audio_identity": "Procedural synth pops & combo pitch escalation via LabSfxSynth",
+    "ui_principles": "Score top-left, 3 miss pips top-right, zero HUD clutter"
+  },
+  "key_metrics": {
+    "target_run_sec": "30-90",
+    "onboarding_clarity_sec": "<3",
+    "retention_anchor": "Personal best score & combo streak"
+  },
+  "runtime_config": {
+    "player_y": 720.0,
+    "player_radius": 34.0,
+    "max_misses": 3,
+    "min_spawn_interval": 0.42
+  },
+  "decisions_log": [
+    {
+      "date": "2026-12-02",
+      "decision": "Migrated Zoggers into games/zoggers/ as factory benchmark title while preserving zero-asset Godot 4 design.",
+      "rationale": "Serves as a fast validation target for shared/godot/core/ modules."
+    }
+  ],
+  "do_not_repeat": [
+    "Do not add complex UI overlays that obscure falling orbs at the top of the portrait screen."
+  ]
+}

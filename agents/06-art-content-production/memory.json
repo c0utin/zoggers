@@ -1,0 +1,14 @@
+{
+    "schema_version":  1,
+    "agent":  "art-content-production",
+    "pillar_number":  6,
+    "updated_at":  "2026-12-02T22:45:00Z",
+    "cross_game_patterns":  [
+
+                            ],
+    "checklists":  [
+                       "Consistent asset naming \u0026 compression",
+                       "100% documented asset licenses",
+                       "Crisp 60fps VFX"
+                   ]
+}

@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "game": "hex-turf",
+  "title": "Hex Turf",
+  "updated_at": "2026-12-02T22:40:00Z",
+  "genre": "Hybrid-Casual Tactical Strategy",
+  "subgenre": "Hex Territory Puzzle-Roguelite",
+  "north_star_objective": "Deliver the smartest, most tactile 60-second hex territory duel on portrait mobile and web — blending pure hex-flanking strategy with chain-reaction puzzle juice and zero ad slop.",
+  "core_fantasy": "Outsmarting a cunning rival in under a minute by springing a massive chain-reaction flank across a neon hex arena.",
+  "unique_hook": "Every legal hex previews exact chain-flip count (+N) for instant readability, while Gold Shockwave nodes, Fortified Bastions, roguelite run perks, and a seeded Daily Board keep every session fresh.",
+  "target_user": {
+    "primary_persona": "Mobile & web puzzle-strategy fans (Antiyoy, Polytopia, Wordle, Hexa Sort crossovers)",
+    "play_context": "One-hand portrait bursts (1-5 minutes) on commutes, coffee breaks, or quick browser sessions",
+    "skill_profile": "Accessible to casual puzzle players in 10 seconds; deeply rewarding for tactical optimizers chasing streaks & Daily scores",
+    "motivations": [
+      "Tactile chain-reaction satisfaction (cascades & shockwaves)",
+      "Outthinking escalating AI personalities without 30-minute match bloat",
+      "Daily seeded puzzle habit & roguelite streak mastery"
+    ]
+  },
+  "platforms": ["android-portrait", "web-html5"],
+  "monetization_stance": "Strictly fair & ad-slop-free: zero forced pop-up ads, zero energy bars, zero pay-to-win mechanics; optional cosmetic themes or voluntary tip/no-ads support only in future releases.",
+  "design_constraints": [
+    "Portrait 480x854 (canvas_items stretch), comfortable one-thumb reach with full desktop mouse parity.",
+    "Godot 4.3+ GL Compatibility renderer, 60fps procedural rendering & procedural audio (LabSfxSynth) with zero bloated asset dependencies.",
+    "10-Second Zero-Tutorial Rule: legal moves, +N flip previews, Bastion diamonds, and Gold Shockwave nodes must communicate rules visually without text walls.",
+    "Fast Match Pacing: single board resolves in 45-75 seconds (~15-18 turns) with 1-tap rematch or next-stage perk draft.",
+    "Symmetric & Connected Boards: every generated wall layout must preserve fair starting anchors and zero isolated unreachable hexes.",
+    "Colorblind-aware high-contrast palette (Teal Player vs Coral Rival vs Gold Boosts on deep navy surface)."
+  ],
+  "non_goals": [
+    "No real-time online PvP servers, matchmaking, or mandatory user accounts in v1.",
+    "No complex 4X tech trees, economy micro-management, or multi-unit spreadsheets.",
+    "No forced interstitial ads, stamina/lives timers, or misleading ad-bait minigames."
+  ],
+  "gameplay_pillars": [
+    "Instant Tactical Readability: live +N cascade flip previews on every legal hex.",
+    "Chain-Reaction Payoff: multi-wave cascade flips & Gold Shockwaves with rising synth chords and floating popups.",
+    "Anti-Repetition Roguelite Runs: 4 symmetric terrain layouts, Fortified Bastions, escalating AI personalities (Scout -> Mastermind), and between-stage Perk Drafting.",
+    "Daily Retention Ritual: deterministic UTC YYYY-MM-DD seeded Daily Board shared worldwide."
+  ],
+  "aesthetic_identity": {
+    "visual_style": "Crisp geometric neon-minimalist hex board with pulsing legal rings, shield diamonds, and kinetic flash waves",
+    "palette_summary": "Deep Navy (#090e1c) board, Teal (#2dd4bf) player, Coral (#fb7185) rival, Gold (#fbbf24) shockwaves/flanks, Violet (#a78bfa) perks/surge",
+    "audio_identity": "Zero-asset pentatonic procedural synth chimes scaling pitch with cascade depth (LabSfxSynth)",
+    "ui_principles": "Tug-of-war territory bar at top, RUN/DAILY switcher pills, minimal bottom callout, generous tap targets"
+  },
+  "key_metrics": {
+    "target_match_sec": "45-75",
+    "onboarding_clarity_sec": "<10",
+    "d1_hook": "First multi-tile cascade flip within first 3 moves",
+    "d7_anchor": "DAILY YYYY-MM-DD board streak + RUN best streak"
+  },
+  "runtime_config": {
+    "board_radius": 3,
+    "hex_size": 30.5,
+    "rival_think_sec": 0.28,
+    "base_gold_nodes": 3
+  },
+  "decisions_log": [
+    {
+      "date": "2026-12-02",
+      "decision": "Standardized Live +N Flank Preview & Multi-Wave Cascade Flips (feat-flank-preview-cascades)",
+      "rationale": "Solves zero-tutorial comprehension while delivering Hexa-Sort-style chain-reaction satisfaction."
+    },
+    {
+      "date": "2026-12-02",
+      "decision": "Standardized 4-Stage Roguelite RUN with Symmetric Walls, Fortified Bastions, 4 AI Tiers & Perk Draft (feat-roguelite-run-perks)",
+      "rationale": "Directly fixes Polytopia/Antiyoy player complaints about repetitive single-player AI."
+    },
+    {
+      "date": "2026-12-02",
+      "decision": "Standardized Deterministic UTC Daily Board and promoted today_seed() to shared/godot/core/run_state.gd (feat-daily-seeded-board)",
+      "rationale": "Proven D7 retention anchor reusable across the entire game factory."
+    }
+  ],
+  "do_not_repeat": [
+    "Do not ship flat boards with 1-ply random AI only — matches become solvable and repetitive after 2 runs.",
+    "Do not hide flanking capture math behind text explanations; always telegraph outcomes directly on tiles."
+  ]
+}

@@ -1,0 +1,37 @@
+{
+    "schema_version":  1,
+    "id":  "dev-tools",
+    "number":  7,
+    "dir":  "agents/07-dev-tools",
+    "name":  "Development \u0026 Tools",
+    "role":  "pillar",
+    "skill":  "pillar-dev-tools",
+    "mission":  "Build reusable Godot 4 foundations, gameplay code, performance optimizations, platform integrations, builds, automation, and prod hotfixes.",
+    "inside_sensors":  [
+                           "games/\u003cslug\u003e/lab/memory.json",
+                           "shared/godot/core/*.gd",
+                           "games/\u003cslug\u003e/project.godot",
+                           "games/\u003cslug\u003e/scripts/*.gd",
+                           "lab/inbox/*prod-incident*",
+                           "git status \u0026 commit history"
+                       ],
+    "outside_sensors":  [
+                            "Godot 4.3+ Compatibility renderer \u0026 mobile export best practices",
+                            "Android SDK / WebGL / HTML5 export constraints",
+                            "Crash stack traces \u0026 runtime error reports"
+                        ],
+    "owns_stages":  [
+                        "prototype",
+                        "build"
+                    ],
+    "supports_stages":  [
+                            "test",
+                            "release"
+                        ],
+    "handles_prod_incidents":  true,
+    "kpis":  [
+                 "Zero Godot headless parse errors",
+                 "Reusable modules in shared/godot",
+                 "Fast prod hotfix MTTR"
+             ]
+}

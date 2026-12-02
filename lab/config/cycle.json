@@ -1,0 +1,217 @@
+{
+  "schema_version": 1,
+  "cycle_name": "Game Lab Factory Cycle",
+  "human_gates": ["explore", "define", "release"],
+  "stages": [
+    {
+      "id": "explore",
+      "order": 1,
+      "name": "Explore",
+      "goal": "Look outside and inside to identify a high-potential game opportunity, market gap, or major feature direction, and surface the riskiest assumptions early.",
+      "human_gate": true,
+      "lead_pillars": ["research-validation", "direction-product"],
+      "support_pillars": ["creativity-concepting"],
+      "required_artifacts": ["lab/docs/01-explore-brief.md"],
+      "template": "lab/templates/01-explore-brief.md",
+      "default_tasks": [
+        {
+          "id": "explore-market-scan",
+          "pillar": "research-validation",
+          "title": "Market, genre, and reference game scan",
+          "description": "Research top reference games, player complaints, store trends, and identify 3 concrete differentiators and the riskiest assumptions.",
+          "artifact": "lab/docs/01-explore-brief.md"
+        },
+        {
+          "id": "explore-concepts",
+          "pillar": "creativity-concepting",
+          "title": "Generate theme, hook, and mechanic concepts",
+          "description": "Propose 2-3 crisp theme and core-hook angles with rapid paper/mechanic experiments aligned to portrait mobile + web.",
+          "artifact": "lab/docs/01-explore-brief.md"
+        },
+        {
+          "id": "explore-direction-pitch",
+          "pillar": "direction-product",
+          "title": "Lock audience, platform goals, and Go/No-Go brief",
+          "description": "Synthesize research and concepts into target audience, platform scope, success metrics, and a clear Go/No-Go recommendation for human gate review.",
+          "artifact": "lab/docs/01-explore-brief.md"
+        }
+      ]
+    },
+    {
+      "id": "define",
+      "order": 2,
+      "name": "Define",
+      "goal": "Specify the core loop, mechanics, UX, visual/audio identity, and vertical-slice scope tightly enough to build without churn.",
+      "human_gate": true,
+      "lead_pillars": ["game-design", "art-audio-direction"],
+      "support_pillars": ["direction-product", "production-ops"],
+      "required_artifacts": ["lab/docs/02-define-gdd.md"],
+      "template": "lab/templates/02-define-gdd.md",
+      "default_tasks": [
+        {
+          "id": "define-gdd",
+          "pillar": "game-design",
+          "title": "Write Core Loop, Rules, Progression & UX GDD",
+          "description": "Define exact rules, turn/real-time loop, controls, progression, balance levers, accessibility, and fair monetization hooks.",
+          "artifact": "lab/docs/02-define-gdd.md"
+        },
+        {
+          "id": "define-art-audio",
+          "pillar": "art-audio-direction",
+          "title": "Define visual identity, palette tokens, UI & audio direction",
+          "description": "Establish color palette, contrast rules, typography hierarchy, procedural/imported asset style, and sound/music cues.",
+          "artifact": "lab/docs/02-define-gdd.md"
+        },
+        {
+          "id": "define-scope-plan",
+          "pillar": "production-ops",
+          "title": "Audit scope, licenses, milestones, and Definition of Done",
+          "description": "Break the GDD into prototype and build milestones, verify asset/license policy, and prepare the Define Gate brief.",
+          "artifact": "lab/docs/02-define-gdd.md"
+        }
+      ]
+    },
+    {
+      "id": "prototype",
+      "order": 3,
+      "name": "Prototype",
+      "goal": "Build the fastest playable Godot 4 vertical slice that proves the core loop is fun and tests the riskiest assumptions.",
+      "human_gate": false,
+      "lead_pillars": ["dev-tools", "game-design"],
+      "support_pillars": ["creativity-concepting", "qa-release-learning"],
+      "required_artifacts": ["lab/docs/03-prototype-log.md"],
+      "template": "lab/templates/03-prototype-log.md",
+      "default_tasks": [
+        {
+          "id": "prototype-playable",
+          "pillar": "dev-tools",
+          "title": "Build playable Godot 4 vertical slice",
+          "description": "Implement the core loop using Godot 4 (Compatibility renderer, portrait touch-first) and shared lab_kit modules where applicable.",
+          "artifact": "lab/docs/03-prototype-log.md"
+        },
+        {
+          "id": "prototype-feel-tuning",
+          "pillar": "game-design",
+          "title": "Tune game feel, pacing, and risk-assumption evaluation",
+          "description": "Evaluate whether the prototype proves the core hook, log balance/UX friction, and decide what must change before full Build.",
+          "artifact": "lab/docs/03-prototype-log.md"
+        }
+      ]
+    },
+    {
+      "id": "build",
+      "order": 4,
+      "name": "Build",
+      "goal": "Turn the proven prototype into a polished, performant, release-candidate Godot 4 game with complete content, audio, UI, and telemetry.",
+      "human_gate": false,
+      "lead_pillars": ["dev-tools", "art-content-production"],
+      "support_pillars": ["art-audio-direction", "production-ops"],
+      "required_artifacts": ["lab/docs/04-build-spec.md"],
+      "template": "lab/templates/04-build-spec.md",
+      "default_tasks": [
+        {
+          "id": "build-content-assets",
+          "pillar": "art-content-production",
+          "title": "Produce and integrate visuals, VFX, UI polish, and audio",
+          "description": "Implement sprites/procedural visuals, animations, juicy feedback VFX, clean HUD, and SFX/music aligned to the art/audio bible.",
+          "artifact": "lab/docs/04-build-spec.md"
+        },
+        {
+          "id": "build-systems-perf",
+          "pillar": "dev-tools",
+          "title": "Implement full gameplay loop, persistence, telemetry, and mobile/web optimization",
+          "description": "Wire shared lab_kit (run_state, telemetry_log, touch_input, sfx_synth), optimize frame pacing for mobile Compatibility renderer, and keep headless validation green.",
+          "artifact": "lab/docs/04-build-spec.md"
+        },
+        {
+          "id": "build-ops-check",
+          "pillar": "production-ops",
+          "title": "Verify documentation, license ledger, and release branch hygiene",
+          "description": "Audit third-party licenses, update game README and build spec, and ensure all build tasks are closed cleanly.",
+          "artifact": "lab/docs/04-build-spec.md"
+        }
+      ]
+    },
+    {
+      "id": "test",
+      "order": 5,
+      "name": "Test",
+      "goal": "Validate stability, performance, touch ergonomics, edge cases, and store/web readiness before release approval.",
+      "human_gate": false,
+      "lead_pillars": ["qa-release-learning"],
+      "support_pillars": ["dev-tools", "art-audio-direction"],
+      "required_artifacts": ["lab/docs/05-test-qa-report.md"],
+      "template": "lab/templates/05-test-qa-report.md",
+      "default_tasks": [
+        {
+          "id": "test-validation-qa",
+          "pillar": "qa-release-learning",
+          "title": "Run headless Godot checks, gameplay edge-case pass, and store readiness audit",
+          "description": "Verify zero parser/runtime errors, portrait aspect ratios, touch + mouse parity, restart/pause integrity, and Android/Web export checklist.",
+          "artifact": "lab/docs/05-test-qa-report.md"
+        },
+        {
+          "id": "test-bugfix-pass",
+          "pillar": "dev-tools",
+          "title": "Resolve all P0/P1 defects found in QA",
+          "description": "Fix every blocker or high-severity defect reported in the QA report and add regression checks.",
+          "artifact": "lab/docs/05-test-qa-report.md"
+        }
+      ]
+    },
+    {
+      "id": "release",
+      "order": 6,
+      "name": "Release",
+      "goal": "Package store/web builds, prepare release notes & monitoring, and ship safely after human sign-off.",
+      "human_gate": true,
+      "lead_pillars": ["qa-release-learning", "production-ops"],
+      "support_pillars": ["direction-product", "art-content-production"],
+      "required_artifacts": ["lab/docs/06-release-brief.md"],
+      "template": "lab/templates/06-release-brief.md",
+      "default_tasks": [
+        {
+          "id": "release-package-store",
+          "pillar": "qa-release-learning",
+          "title": "Prepare release brief, store listing, telemetry hooks, and rollback plan",
+          "description": "Finalize version tag, store copy/screenshots checklist, Android/Web export notes, and post-launch monitoring triggers for human Release Gate review.",
+          "artifact": "lab/docs/06-release-brief.md"
+        },
+        {
+          "id": "release-ops-signoff",
+          "pillar": "production-ops",
+          "title": "Verify versioning, changelog, and production incident runbook",
+          "description": "Ensure changelog, license attributions, and prod-incident routing in lab/inbox are ready before launch.",
+          "artifact": "lab/docs/06-release-brief.md"
+        }
+      ]
+    },
+    {
+      "id": "learn",
+      "order": 7,
+      "name": "Learn",
+      "goal": "Combine outside player/market signals with inside telemetry/incidents to decide whether to iterate, ship a new feature, fix prod issues, or spin up a new game.",
+      "human_gate": false,
+      "lead_pillars": ["qa-release-learning", "research-validation", "direction-product"],
+      "support_pillars": ["game-design"],
+      "required_artifacts": ["lab/docs/07-learn-retro.md"],
+      "template": "lab/templates/07-learn-retro.md",
+      "default_tasks": [
+        {
+          "id": "learn-telemetry-feedback",
+          "pillar": "qa-release-learning",
+          "title": "Analyze post-release telemetry, crashes, and player reviews",
+          "description": "Review crash reports, retention/session metrics, and inbox player feedback to rank top pain points and delighters.",
+          "artifact": "lab/docs/07-learn-retro.md"
+        },
+        {
+          "id": "learn-next-bet",
+          "pillar": "direction-product",
+          "title": "Decide next cycle bet: feature update, pivot, sunset, or new factory game",
+          "description": "Combine market shifts and player feedback to propose the next prioritized roadmap bet and seed the next Explore cycle.",
+          "artifact": "lab/docs/07-learn-retro.md"
+        }
+      ]
+    }
+  ]
+}
