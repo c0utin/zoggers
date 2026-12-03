@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-printf '%s\n' 'Checking Game Lab toolchain (Godot 4 + Python 3)...'
+printf '%s\n' 'Checking Game Lab toolchain (Godot 4)...'
 
 if command -v godot >/dev/null 2>&1; then
   printf 'Godot: '
@@ -13,16 +13,6 @@ else
   printf '%s\n' \
     'Godot 4 is not installed in this environment.' \
     'Install Godot 4.3+ and Android/Web export templates to validate or export games.'
-fi
-
-if command -v python3 >/dev/null 2>&1; then
-  printf 'Python: '
-  python3 --version
-elif command -v python >/dev/null 2>&1; then
-  printf 'Python: '
-  python --version
-else
-  printf '%s\n' 'Python 3 not found. On Windows you can also run lab/clanker.ps1 via PowerShell.'
 fi
 
 printf '%s\n' 'Registered games:'

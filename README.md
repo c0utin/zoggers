@@ -1,15 +1,15 @@
 # Zoggers Game Lab
 
-A **Godot 4 Multi-Game Factory & Auto-Prompter Laboratory** where specialized AI agents ("clankers") operate across **9 Principal Pillars**, looking both **outside** (market, reference games, store trends, player feedback) and **inside** (codebase, builds, telemetry, prod incidents) to discover, build, fix, release, and evolve mobile portrait + web games.
+A **Godot 4 multi-game studio orchestrated by Puck**. Its nine specialist pillars cover game direction, research, design, creativity, art, development, QA, and production. Puck uses the repo's game memory and work ledgers, and Amp schedules can run a selected Game Lab task on a cadence you choose.
 
-## Lifecycle & Stage-Gated Autopilot
+## Lifecycle & Stage Gates
 
 Every game in the factory moves through one shared 7-stage cycle:
 
 **`Explore → Define → Prototype → Build → Test → Release → Learn`** (loops into Cycle 2+)
 
-- **Autopilot inside stages:** The auto-prompter chains tasks across pillar agents automatically and routes urgent `prod-incident` signals immediately to **Development & Tools → QA, Release & Learning**, preempting routine feature work.
-- **Human Approval Gates:** Progression pauses automatically at **`explore`**, **`define`**, and **`release`**, writing a `gate-<stage>.md` brief until you run `approve` or `reject`.
+- **Puck runs:** When asked or scheduled, Puck checks project state, chooses the next bounded task, and prioritizes production incidents over routine work.
+- **Human Approval Gates:** Puck pauses at **`explore`**, **`define`**, and **`release`**, prepares a `gate-<stage>.md` brief, and waits for your decision.
 
 ## The 9 Principal Pillars
 
@@ -42,12 +42,13 @@ Every game in the factory moves through one shared 7-stage cycle:
 │   ├── 08-qa-release-learning/       # agent.json · prompt.md · memory.json
 │   └── 09-production-ops/            # agent.json · prompt.md · memory.json
 ├── .agents/skills/                   # Antigravity skill shims pointing to agents/<dir>/
-├── lab/                              # Shared auto-prompter & studio operations
-│   ├── clanker.cmd / .ps1 / .py      # Autonomous PDCA, Lazy Context & Tooling CLIs
+├── lab/                              # Puck workflow guide and studio operations
+│   ├── puck.md                       # Scheduled-run policy and task boundaries
+│   ├── clanker.cmd / .ps1            # Optional manual PowerShell workflow CLI
 │   ├── config/                       # cycle.json · registry.json
 │   ├── inbox/                        # Drop zone for prod incidents, market & player feedback
 │   ├── templates/                    # memory.json, stage docs, gates, incidents, radar, pdca
-│   └── tests/                        # Automated test suites (Python & PowerShell)
+│   └── tests/                        # PowerShell workflow tests
 ├── tools/                            # Lazy Tool Search + Unified Tool Call registry
 │   ├── registry.json                 # 18 schema-defined callable tools across 8 categories
 │   ├── meta_tools.schema.json        # Drop-in 3-tool schema (tool_search/tool_info/tool_call) for LLM APIs/MCP
@@ -58,9 +59,17 @@ Every game in the factory moves through one shared 7-stage cycle:
     └── zoggers/                      # scenes/ · scripts/ · addons/lab_kit/ · lab/{memory.json, state.json, backlog.json, docs/, gates/, incidents/, prompts/}
 ```
 
-## Quickstart & External Scheduler Integration
+## Puck Scheduling
 
-The auto-prompter is scheduler-agnostic. Hook `clanker next --format json` into cron, GitHub Actions, Task Scheduler, n8n, or any external agent runner:
+Schedules belong to an Amp thread, and Amp allows one schedule per thread. Ask Puck to schedule the Game Lab work in the thread that has this repository, and include the game (or both games), the task, and how often to run. One recurring run can advance the next task across both games. For example:
+
+> Schedule a weekday run for Hex Turf: inspect the game memory and backlog, do one next task, run the relevant checks, update the work log, and stop at any approval gate.
+
+Puck follows [`lab/puck.md`](lab/puck.md). A schedule is not created by the repository itself; Puck creates it after you specify the cadence and scope. Scheduled runs work in this thread and never push, publish, release, or approve a gate automatically.
+
+## Optional manual workflow CLI
+
+The PowerShell CLI remains available for manual Windows workflows; Puck does not need it to run scheduled tasks.
 
 ### Windows (`lab\clanker.cmd` — wraps PowerShell automatically)
 ```powershell
@@ -114,22 +123,6 @@ The auto-prompter is scheduler-agnostic. Hook `clanker next --format json` into 
 # 9. Spin up a brand-new game in the factory (auto-creates memory.json + synced Lab Kit)
 .\lab\clanker.cmd new-game -Slug drift-dots -Name "Drift Dots" -Pitch "One-thumb drift arcade"
 ```
-
-### Python 3 (Linux / macOS / WSL / CI)
-```bash
-python3 lab/clanker.py status
-python3 lab/clanker.py next --game hex-turf --format json
-python3 lab/clanker.py signal --game hex-turf --type market --title "Trend" --summary "..."
-python3 lab/clanker.py complete --game hex-turf --task prototype-feel-tuning --notes "Done"
-python3 lab/clanker.py approve --game hex-turf --gate explore --notes "Go"
-python3 lab/clanker.py new-game --slug drift-dots --name "Drift Dots"
-```
-
-### Scheduler Loop Contract (`next --format json`)
-Each scheduled tick calls `clanker next --format json` and switches on `"action"`:
-- `"run_agent"` → Feed `"prompt"` (with `"skill_path"` & `"pillar"`) to your agent CLI/LLM worker. When the worker finishes, it calls `clanker complete`.
-- `"awaiting_approval"` → Notify you with `"gate_brief"` so you can review and run `clanker approve` or `clanker reject`.
-- `"idle"` → Queue a new market scan or spin up a new game with `clanker new-game`.
 
 ## Running & Validating Games (Godot 4.3+)
 

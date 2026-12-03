@@ -1,6 +1,6 @@
 # Lab Signal Inbox
 
-Drop external (**outside**) and internal (**inside**) signals here — or create them via the auto-prompter CLI — so pillar agents react automatically like a real studio team.
+Drop external (**outside**) and internal (**inside**) signals here, or ask Puck to record them, so the next scheduled or requested Game Lab run can route them to the right pillar.
 
 ## Signal Types
 
@@ -16,7 +16,4 @@ Drop external (**outside**) and internal (**inside**) signals here — or create
 .\lab\clanker.ps1 signal -Game hex-turf -Type prod-incident -Severity critical -Title "Touch drag stalls on edge hex" -Summary "Players report drag release near right viewport margin leaves tile highlighted."
 ```
 
-**Python (Linux / macOS / CI / External Scheduler):**
-```bash
-python3 lab/clanker.py signal --game hex-turf --type market --severity normal --title "Short-session territory games rising" --summary "3-minute tactical hex games are trending in casual strategy charts."
-```
+For other systems, add a JSON signal to this folder or ask Puck to record it in the selected game's backlog/state. Puck checks production incidents before routine work.

@@ -8,7 +8,5 @@ export_presets.cfg
 *.aab
 *.keystore
 *.log
-__pycache__/
-*.pyc
 games/*/lab/prompts/*.md
 !games/*/lab/prompts/.gitkeep

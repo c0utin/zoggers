@@ -341,7 +341,7 @@
     {
       "id": "amp.compile",
       "category": "godot",
-      "summary": "Compile and validate the entire Game Lab monorepo (Godot 4 headless checks, Lab Kit sync, Python tests, doctor) on a remote Amp orb via Thread Creation API.",
+      "summary": "Compile and validate the entire Game Lab monorepo (Godot 4 headless checks and Lab Kit sync) on a remote Amp orb via Thread Creation API.",
       "tags": ["amp", "compile", "build", "godot", "orb", "ci", "validate", "all"],
       "handler": "builtin:amp_compile",
       "input_schema": {

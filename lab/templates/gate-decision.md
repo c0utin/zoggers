@@ -13,7 +13,7 @@
 ## Decision Commands
 - **Approve & Advance:**
   - PowerShell: `.\lab\clanker.ps1 approve -Game {{GAME_SLUG}} -Gate {{GATE_STAGE}} -Notes "Approved"`
-  - Python: `python3 lab/clanker.py approve --game {{GAME_SLUG}} --gate {{GATE_STAGE}} --notes "Approved"`
+  - Puck: approve only after the user explicitly says to approve this gate.
 - **Request Iteration:**
   - PowerShell: `.\lab\clanker.ps1 reject -Game {{GAME_SLUG}} -Gate {{GATE_STAGE}} -Notes "<what to fix>"`
-  - Python: `python3 lab/clanker.py reject --game {{GAME_SLUG}} --gate {{GATE_STAGE}} --notes "<what to fix>"`
+  - Puck: record the user's requested changes and keep the gate open until they approve it.

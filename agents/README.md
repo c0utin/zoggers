@@ -17,6 +17,6 @@ agents/
 ```
 
 ## Standard Files Inside Each Agent Directory
-- `agent.json` — Machine-readable manifest (`id`, `number`, `name`, `role`, `mission`, `inside_sensors`, `outside_sensors`, `owns_stages`, `supports_stages`, `kpis`) loaded dynamically by `lab/clanker.py` and `lab/clanker.ps1`.
-- `prompt.md` — Canonical role playbook & operating instructions (referenced by both the auto-prompter and `.agents/skills/<skill>/SKILL.md`).
+- `agent.json` — Machine-readable manifest (`id`, `number`, `name`, `role`, `mission`, `inside_sensors`, `outside_sensors`, `owns_stages`, `supports_stages`, `kpis`) used by Puck and the optional PowerShell workflow CLI.
+- `prompt.md` — Canonical role playbook & operating instructions (referenced by Puck and `.agents/skills/<skill>/SKILL.md`).
 - `memory.json` — Department-level cross-game memory (reusable heuristics, playbooks, and studio lessons learned across all games, complementing each game's Central Memory at `games/<slug>/lab/memory.json`).

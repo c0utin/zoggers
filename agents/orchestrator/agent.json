@@ -6,7 +6,7 @@
     "name":  "Lab Orchestrator",
     "role":  "coordinator",
     "skill":  "lab-orchestrator",
-    "mission":  "Coordinate the Game Lab auto-prompter cycle across all 9 pillars with PDCA loops, autonomous web-intel feature discovery, prod-incident preemption, and human gates.",
+    "mission":  "Coordinate Puck's Game Lab runs across all 9 pillars with PDCA loops, research, production-incident priority, and human approval gates.",
     "inside_sensors":  [
                            "lab/config/registry.json",
                            "lab/config/cycle.json",
@@ -15,7 +15,7 @@
                            "lab/inbox/*.json"
                        ],
     "outside_sensors":  [
-                            "External scheduler ticks",
+                            "Amp Puck schedule runs",
                             "Incoming prod alerts \u0026 market signals"
                         ],
     "human_gates":  [

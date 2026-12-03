@@ -1,7 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  Zoggers Game Lab — Native Windows PowerShell Autonomous PDCA Auto-Prompter ("Clanker").
-  Mirrors lab/clanker.py with identical schemas: stage gates, prod preemption, web-intel radar, and PDCA loops.
+  Zoggers Game Lab — Optional Native Windows PowerShell workflow CLI for stage gates, incidents, market radar, and PDCA loops.
 #>
 [CmdletBinding()]
 param(
@@ -202,12 +201,10 @@ function Build-AmpCompileMessage([string]$GameSlug = "", [bool]$ExportWeb = $fal
     $webStep = if ($ExportWeb) { "`n5. If Godot HTML5/Web export templates are installed, export each game to ``build/web/<slug>/index.html`` and report output sizes." } else { "" }
     return @"
 Compile and validate the entire Zoggers Game Lab monorepo in this Amp orb:
-1. Run ``./.agents/setup`` to confirm Godot 4 and Python 3 versions (install Godot 4.3+ headless if missing).
-2. Run the Game Lab Python tests and Source-of-Truth doctor:
-   ``python3 -m unittest lab/tests/test_clanker.py && python3 lab/clanker.py doctor``
-3. Sync shared Godot 4 Lab Kit and run headless Godot 4 validation/compile for every game:
+1. Run ``./.agents/setup`` to confirm Godot 4 is available (install Godot 4.3+ headless if missing).
+2. Sync shared Godot 4 Lab Kit and run headless Godot 4 validation/compile for every game:
 $cmdLines
-4. If any GDScript parse, type, scene, or resource errors occur, fix them cleanly without violating ``games/<slug>/lab/memory.json`` and re-run until zero errors.$webStep
+3. If any GDScript parse, type, scene, or resource errors occur, fix them cleanly without violating ``games/<slug>/lab/memory.json`` and re-run until zero errors.$webStep
 Summarize exact command exit codes and compile results.
 "@
 }
@@ -595,7 +592,7 @@ $sliceBlock
 
 ## Handoff
 - Validate Godot if touched: ``godot --headless --path $gameRel --editor --quit``
-- Complete: ``.\lab\clanker.cmd complete -Game $GameSlug -Task $($TaskObj.id) -Notes "<summary>"`` (Python: ``python3 lab/clanker.py complete --game $GameSlug --task $($TaskObj.id) --notes "<summary>"``)$extraHandoff
+- Complete: ``.\lab\clanker.cmd complete -Game $GameSlug -Task $($TaskObj.id) -Notes "<summary>"``$extraHandoff
 "@
     }
 
@@ -723,7 +720,7 @@ $kpiBlock
    ``godot --headless --path $gameRel --editor --quit``
 3. Mark this task complete:
    - Windows: ``.\lab\clanker.cmd complete -Game $GameSlug -Task $($TaskObj.id) -Notes "<short summary>"``
-   - Python: ``python3 lab/clanker.py complete --game $GameSlug --task $($TaskObj.id) --notes "<short summary>"``
+   - Puck: record the verified result in ``games/$GameSlug/lab/state.json`` and the relevant project log.
 4. Do NOT bypass human approval gates (``explore``, ``define``, ``release``). Log critical bugs via ``clanker signal -Type prod-incident``.$extraHandoff
 "@
 }
