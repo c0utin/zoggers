@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>html,body{margin:0;padding:0;background:transparent;overflow:hidden;}canvas{display:block;}</style>
+</head>
+<body data-name="hero_walk" data-width="128" data-height="128" data-frames="8" data-fps="12" data-loop="true">
+  <canvas id="stage" width="128" height="128"></canvas>
+  <script>
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    function capsule(x1, y1, x2, y2, r, fill, outline = '#161824', lw = 2.5) {
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.lineWidth = r * 2 + lw * 2;
+      ctx.strokeStyle = outline;
+      ctx.stroke();
+      ctx.lineWidth = r * 2;
+      ctx.strokeStyle = fill;
+      ctx.stroke();
+    }
+
+    function renderFrame(frame, total) {
+      const t = frame / total;
+      const s = Math.sin(t * Math.PI * 2);
+      const bob = -Math.abs(s) * 4;
+      const lean = 0.1;
+
+      ctx.clearRect(0, 0, 128, 128);
+
+      // Ground shadow
+      ctx.fillStyle = 'rgba(22, 24, 36, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(64, 114, 20, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const hipX = 64, hipY = 80 + bob;
+      const shX = hipX + Math.sin(lean) * 20;
+      const shY = hipY - Math.cos(lean) * 20;
+      const limb = (ox, oy, a, l) => [ox + Math.sin(a) * l, oy + Math.cos(a) * l];
+
+      // Back leg & arm
+      const [blx, bly] = limb(hipX, hipY, -s * 0.58, 24);
+      capsule(hipX, hipY, blx, bly, 5.5, '#8c99b3');
+      const [bax, bay] = limb(shX, shY, -s * 0.48, 20);
+      capsule(shX, shY, bax, bay, 4.5, '#8c99b3');
+
+      // Flowing cel-shaded crimson cloak
+      capsule(shX - 4, shY + 2, hipX - 18 - s * 4, hipY + 14, 9, '#d64550');
+
+      // Torso armor
+      capsule(hipX, hipY, shX, shY, 10, '#dfe7f5');
+
+      // Front leg
+      const [flx, fly] = limb(hipX, hipY, s * 0.58, 24);
+      capsule(hipX, hipY, flx, fly, 6, '#dfe7f5');
+
+      // Helmet + plume
+      const hx = shX + 2, hy = shY - 14;
+      capsule(hx - 10, hy - 10, hx + 4, hy - 12, 5, '#d64550');
+      capsule(hx, hy, hx + 1, hy, 12, '#dfe7f5');
+      // Visor slit
+      capsule(hx + 3, hy - 1, hx + 10, hy - 1, 2.2, '#161824', '#161824', 0);
+
+      // Front arm + cyan energy sword
+      const [fax, fay] = limb(shX, shY, s * 0.48, 19);
+      capsule(shX, shY, fax, fay, 5, '#dfe7f5');
+      const [sx, sy] = limb(fax, fay, -0.75 + s * 0.16, 28);
+      capsule(fax, fay, sx, sy, 3.2, '#7bdff2');
+      capsule(fax, fay, fax + 1, fay, 4.2, '#f2b84b');
+    }
+
+    window.__asset = { seek: renderFrame };
+    renderFrame(0, 8);
+  </script>
+</body>
+</html>

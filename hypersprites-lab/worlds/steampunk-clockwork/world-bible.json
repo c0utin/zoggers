@@ -1,0 +1,62 @@
+{
+  "version": "1.0",
+  "worldName": "Ironhaven Foundry Ward",
+  "paradigmId": "steampunk",
+  "paradigmName": "High-Pressure Steampunk (Brass & Boiler Baroque)",
+  "worldRules": {
+    "powerSource": "Superheated coal-and-geothermal steam routed through riveted copper boilers, pressure gauges, and brass escapement gears.",
+    "dailyTechUse": "Pneumatic courier tubes, articulated brass prosthetic tools, collapsible steam-valved weapons, and smog-filtered observatory towers.",
+    "cultureSummary": "A vertical industrial metropolis built over geothermal vents, where guild artificers rely on high-pressure brass hydraulics, pneumatic transit tubes, and clockwork prosthetics in daily life.",
+    "architectureNotes": "Riveted copper pressure-domes, soot-darkened wrought-iron bridges, mahogany guild halls, and glowing amber pressure-glass lanterns."
+  },
+  "visualContract": {
+    "materials": [
+      "riveted aged brass",
+      "soot-darkened wrought iron",
+      "oiled mahogany timber",
+      "ribbed amber pressure-glass",
+      "heavy waxed leather"
+    ],
+    "shapeLanguage": "Circular pressure domes, riveted pipe ribs, exposed interlocking gear silhouettes, and ornate Victorian iron filigree.",
+    "palette": {
+      "shadow": "#1C1614",
+      "primary": "#7A5438",
+      "accentWarm": "#D99B38",
+      "energy": "#FF7B29"
+    },
+    "renderingRule": "Rich lineless painterly concept art with warm furnace glow, cool fog-blue ambient shadows, brushed metallic speculars, and atmospheric steam plumes. Strictly NO black ink outlines, NO flat cartoon cel-shading, NO pixel art."
+  },
+  "referenceChain": [],
+  "plannedAssets": [
+    {
+      "id": "boiler_artificer",
+      "category": "character",
+      "name": "Boiler-Knight Artificer",
+      "purpose": "Heavy bruiser who builds steam pressure during combat and vents it for explosive dash-strikes.",
+      "mechanism": "Backpack copper boiler feeds pressurized steam through braided hoses into an articulated brass gauntlet whose pressure-relief valves snap open with glowing amber exhaust on every punch.",
+      "silhouetteCue": "Broad circular boiler dome on back, asymmetrical heavy hydraulic right arm, waxed leather trenchcoat.",
+      "cameraAngle": "clean 3/4 concept production view",
+      "background": "flat neutral warm-gray studio background for clean alpha slicing"
+    },
+    {
+      "id": "pneumatic_relay_tower",
+      "category": "structure",
+      "name": "Pneumatic Dispatch Tower",
+      "purpose": "Map control structure that launches supply canisters and boosts ally movement speed along adjacent lanes.",
+      "mechanism": "Twin vertical brass pistons pump pressurized steam into an overhead spoked flywheel, firing glowing amber message-capsules through curved copper overhead tubes.",
+      "silhouetteCue": "Domed brass boiler base with tall riveted smokestack and arched copper tube gantry.",
+      "cameraAngle": "clean 3/4 concept production view",
+      "background": "flat neutral warm-gray studio background for clean alpha slicing"
+    },
+    {
+      "id": "valved_folding_halberd",
+      "category": "prop",
+      "name": "Steam-Valved Folding Halberd",
+      "purpose": "Signature guild weapon capable of switching between compact wrench-polearm and superheated cleaver.",
+      "mechanism": "Squeezing the mahogany grip trigger releases a spring-loaded brass escapement gear that swings the wrought-iron crescent blade out 90 degrees while venting orange furnace heat along the edge.",
+      "silhouetteCue": "Heavy riveted crescent axe head with visible circular pressure gauge at the neck.",
+      "cameraAngle": "clean 3/4 concept production view",
+      "background": "flat neutral warm-gray studio background for clean alpha slicing"
+    }
+  ]
+}

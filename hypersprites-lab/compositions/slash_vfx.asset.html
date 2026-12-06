@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>html,body{margin:0;padding:0;background:transparent;overflow:hidden;}canvas{display:block;}</style>
+</head>
+<body data-name="slash_vfx" data-width="128" data-height="128" data-frames="6" data-fps="15" data-loop="false">
+  <canvas id="stage" width="128" height="128"></canvas>
+  <script>
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    function hash(n) {
+      let x = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b);
+      x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35);
+      return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
+    }
+
+    function renderFrame(frame, total) {
+      const t = frame / Math.max(1, total - 1);
+      ctx.clearRect(0, 0, 128, 128);
+
+      const startAng = -2.2 + t * 1.4;
+      const endAng = -1.6 + Math.min(1, t * 1.6) * 3.0;
+      const alpha = Math.sin(Math.min(1, t) * Math.PI);
+
+      // Outer cyan anime glow arc
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.9;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 18 * (1 - t * 0.55);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(54, 64, 42, startAng, endAng);
+      ctx.stroke();
+
+      // Hot white inner core
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 7 * (1 - t * 0.5);
+      ctx.beginPath();
+      ctx.arc(54, 64, 42, startAng + 0.15, endAng);
+      ctx.stroke();
+
+      // Deterministic hit sparks
+      for (let i = 0; i < 8; i++) {
+        const a = startAng + hash(i * 17 + 3) * (endAng - startAng);
+        const r = 34 + hash(i * 31 + 7) * 24 + t * 14;
+        const sx = 54 + Math.cos(a) * r;
+        const sy = 64 + Math.sin(a) * r;
+        ctx.fillStyle = i % 2 === 0 ? '#ffffff' : '#bae6fd';
+        ctx.beginPath();
+        ctx.arc(sx, sy, Math.max(1, 3.2 * (1 - t)), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    window.__asset = { seek: renderFrame };
+    renderFrame(2, 6);
+  </script>
+</body>
+</html>

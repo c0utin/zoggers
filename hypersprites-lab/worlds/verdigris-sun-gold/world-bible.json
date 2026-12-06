@@ -1,0 +1,64 @@
+{
+  "version": "1.0",
+  "worldName": "Aurelia Tide-Citadel",
+  "paradigmId": "verdigris_solarpunk",
+  "paradigmName": "Verdigris & Sun-Gold (Tidal Solarpunk)",
+  "worldRules": {
+    "powerSource": "Captured ocean-tide kinetics channeled through inlaid solar-gold conduits and spinning bronze astrolabes.",
+    "dailyTechUse": "Citizens harness sea-mist condensers, wind-sail cranes, and glowing tidal canals for clean energy and vertical coastal transit.",
+    "cultureSummary": "A maritime guild-city carved into black coastal basalt, where navigators and engineers channel ocean tides through inlaid solar-gold channels to power observatories, cranes, and defensive spears.",
+    "architectureNotes": "Stepped monolithic basalt terraces bound by sweeping oxidized-verdigris arches, spinning bronze astrolabes, and terracotta wind-sails."
+  },
+  "visualContract": {
+    "materials": [
+      "carved volcanic basalt",
+      "oxidized verdigris copper",
+      "burnished solar-gold inlays",
+      "windswept terracotta sailcloth"
+    ],
+    "shapeLanguage": "Sweeping asymmetrical crescents, tapered bronze arches, and stepped monolithic cliff terraces.",
+    "palette": {
+      "shadow": "#151C28",
+      "primary": "#2B7A78",
+      "accentWarm": "#E8993A",
+      "energy": "#5EF2E8"
+    },
+    "renderingRule": "Lineless sculpted oil-and-gouache digital brushwork, dramatic golden-hour key light with cool slate bounce light, razor-sharp metal speculars, soft atmospheric haze. Strictly NO black ink outlines, NO comic lineart, NO pixel art."
+  },
+  "referenceChain": [
+    "worlds/verdigris-sun-gold/references/master_arena.jpg",
+    "worlds/verdigris-sun-gold/references/master_production_sheet.jpg"
+  ],
+  "plannedAssets": [
+    {
+      "id": "tide_lancer_hero",
+      "category": "character",
+      "name": "Tide-Lancer Vanguard",
+      "purpose": "Frontline coastal guardian who channels tidal currents along arena conduits to zone enemies.",
+      "mechanism": "Articulated verdigris-copper pauldron vents excess steam-mist while the double-pronged bronze lance locks a rotating solar-gold turbine core that expands its prongs when charged.",
+      "silhouetteCue": "Asymmetrical crescent shoulder guard, flowing terracotta sea-cape, long tapered spear silhouette.",
+      "cameraAngle": "clean 3/4 concept production view",
+      "background": "flat neutral warm-gray studio background for clean alpha slicing"
+    },
+    {
+      "id": "astrolabe_tower",
+      "category": "structure",
+      "name": "Astrolabe Beacon Tower",
+      "purpose": "Map objective structure that predicts tide surges and grants vision and energy regen to its controlling team.",
+      "mechanism": "Concentric burnished-gold armillary rings rotate on counterweighted bronze gears driven by a vertical tidal shaft beneath the carved basalt plinth.",
+      "silhouetteCue": "Tall tapered basalt obelisk crowned by interlocking golden rings.",
+      "cameraAngle": "clean 3/4 concept production view",
+      "background": "flat neutral warm-gray studio background for clean alpha slicing"
+    },
+    {
+      "id": "tidal_conduit_shrine",
+      "category": "prop",
+      "name": "Tidal Conduit Shrine",
+      "purpose": "Interactive arena recharge node where players refill energy between skirmishes.",
+      "mechanism": "Split verdigris shell petals hinge outward when a player approaches, exposing a floating cyan-luminescent sea-crystal suspended by magnetic gold inlays.",
+      "silhouetteCue": "Low crescent basin with glowing turquoise core and stepped stone base.",
+      "cameraAngle": "clean 3/4 concept production view",
+      "background": "flat neutral warm-gray studio background for clean alpha slicing"
+    }
+  ]
+}

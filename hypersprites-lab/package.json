@@ -1,0 +1,19 @@
+{
+  "name": "hypersprites",
+  "version": "1.0.0",
+  "description": "HyperFrames for 2D Game Assets — Write deterministic HTML/SVG/Canvas compositions, preview frame-by-frame, and render transparent PNG spritesheets, Wang tilesets, Godot 4, Unity, and Tiled exports. 100% Free & Local.",
+  "type": "module",
+  "bin": {
+    "hypersprites": "./src/cli.js"
+  },
+  "scripts": {
+    "start": "node src/cli.js preview",
+    "test": "node --test tests/suite.test.js",
+    "lint": "node src/cli.js lint compositions",
+    "demo": "node scripts/generate-samples.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "MIT"
+}

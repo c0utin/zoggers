@@ -1,0 +1,23 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="TileSet" path="res://assets/tileset.tres" id="1_ts"]
+
+[node name="Level" type="Node2D"]
+
+[node name="Terrain" type="TileMapLayer" parent="."]
+tile_set = ExtResource("1_ts")
+metadata/collider = false
+metadata/tile_count = 160
+# Cells (160): Vector2i(0, 0): Vector2i(3, 3), Vector2i(1, 0): Vector2i(3, 3), Vector2i(2, 0): Vector2i(3, 3), Vector2i(3, 0): Vector2i(3, 3), Vector2i(4, 0): Vector2i(3, 3), Vector2i(5, 0): Vector2i(3, 3), ...
+
+[node name="StructuresAndProps" type="TileMapLayer" parent="."]
+tile_set = ExtResource("1_ts")
+metadata/collider = true
+metadata/tile_count = 7
+# Cells (7): Vector2i(0, 0): Vector2i(0, 0), Vector2i(13, 0): Vector2i(1, 0), Vector2i(7, 2): Vector2i(2, 0), Vector2i(9, 0): Vector2i(3, 0), Vector2i(1, 1): Vector2i(0, 1), Vector2i(13, 6): Vector2i(1, 1), ...
+
+[node name="Entities" type="TileMapLayer" parent="."]
+tile_set = ExtResource("1_ts")
+metadata/collider = false
+metadata/tile_count = 3
+# Cells (3): Vector2i(6, 5): Vector2i(0, 0), Vector2i(10, 5): Vector2i(1, 0), Vector2i(3, 7): Vector2i(2, 0)

@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HyperSprites Lab — Concept Art, Worldbuilding &amp; Game Assets</title>
+  <style>
+    :root { --bg: #0c0f15; --panel: #141923; --panel2: #1c2231; --border: #2b3448; --text: #e8edf7; --muted: #8f9db7; --accent: #e8993a; --accent2: #5ef2e8; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Inter, system-ui, sans-serif; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border); gap: 12px; }
+    .brand { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; } .brand span { color: var(--accent); }
+    nav { display: flex; gap: 6px; flex-wrap: wrap; }
+    nav button { background: transparent; color: var(--muted); border: 1px solid transparent; padding: 6px 12px; border-radius: 7px; cursor: pointer; font-size: 13px; }
+    nav button.active { background: var(--panel2); color: var(--text); border-color: var(--border); }
+    main { flex: 1; display: none; overflow: hidden; }
+    main.active { display: grid; grid-template-columns: 300px 1fr 340px; }
+    aside { background: var(--panel); border-right: 1px solid var(--border); padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+    aside.right { border-right: none; border-left: 1px solid var(--border); }
+    .stage { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 14px; background: radial-gradient(circle at top, #182030 0%, #0c0f15 70%); padding: 18px 22px; overflow-y: auto; }
+    .card { width: 100%; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .checker { background-image: linear-gradient(45deg, #1b1f2b 25%, transparent 25%), linear-gradient(-45deg, #1b1f2b 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #1b1f2b 75%), linear-gradient(-45deg, transparent 75%, #1b1f2b 75%); background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0; border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+    iframe { border: none; display: block; image-rendering: pixelated; }
+    canvas { image-rendering: pixelated; border: 1px solid var(--border); border-radius: 6px; }
+    h3 { margin: 0 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+    .item { padding: 9px 10px; border: 1px solid var(--border); border-radius: 7px; background: var(--panel2); cursor: pointer; font-size: 12px; }
+    .item.active { border-color: var(--accent); background: rgba(232,153,58,0.12); }
+    .btn { background: var(--panel2); color: var(--text); border: 1px solid var(--border); padding: 7px 11px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 500; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #141008; font-weight: 700; }
+    .btn.teal { background: var(--accent2); border-color: var(--accent2); color: #061818; font-weight: 700; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    pre { margin: 0; background: #090b10; border: 1px solid var(--border); border-radius: 6px; padding: 10px; font-size: 11px; overflow: auto; max-height: 240px; color: #c4d1ea; white-space: pre-wrap; word-break: break-word; }
+    input, select, textarea { width: 100%; background: var(--panel2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; font-size: 12px; font-family: inherit; }
+    textarea { resize: vertical; min-height: 58px; }
+    .swatch-row { display: flex; gap: 6px; }
+    .swatch { flex: 1; height: 26px; border-radius: 5px; border: 1px solid rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; text-shadow: 0 1px 2px rgba(0,0,0,0.8); }
+    .ref-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .ref-grid img { width: 100%; height: 74px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
+    .pill { display: inline-block; padding: 2px 7px; border-radius: 99px; font-size: 10px; background: rgba(94,242,232,0.12); color: var(--accent2); border: 1px solid rgba(94,242,232,0.3); }
+    .slice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+    .slice-card { background: #0d1018; border: 1px solid var(--border); border-radius: 6px; padding: 6px; text-align: center; font-size: 10px; color: var(--muted); }
+    .slice-card img { width: 100%; height: 68px; object-fit: contain; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">Hyper<span>Sprites</span> Lab</div>
+    <nav>
+      <button class="active" data-tab="worldlab">1. Worldbuilding &amp; Concept Art Lab</button>
+      <button data-tab="compositions">2. Compositions &amp; Render</button>
+      <button data-tab="tilemap">3. Wang Tilemap</button>
+      <button data-tab="snapper">4. Pixel Snapper</button>
+    </nav>
+    <div style="font-size:12px;color:var(--muted)">100% Free &amp; Agent-Native (Zero API Keys) · Built for Antigravity &amp; Gemini</div>
+  </header>
+
+  <!-- TAB 1: WORLDBUILDING & CONCEPT ART PLANNING LAB -->
+  <main id="tab-worldlab" class="active">
+    <aside>
+      <div>
+        <h3>Active World Bible</h3>
+        <select id="world-select"></select>
+      </div>
+      <div class="card" style="padding:10px;gap:8px">
+        <h3>Create / Switch -Punk Paradigm</h3>
+        <input id="new-world-name" placeholder="World Name (e.g. Brasshaven)" />
+        <select id="paradigm-select"></select>
+        <button class="btn primary" id="btn-save-world">Create / Update World Bible</button>
+      </div>
+      <div id="world-rules-box" class="card" style="padding:10px;gap:7px;font-size:11px;line-height:1.45">
+        <h3>World Rules &amp; Color Script</h3>
+        <div id="wr-power"></div>
+        <div id="wr-daily"></div>
+        <div id="wr-materials"></div>
+        <div class="swatch-row" id="wr-swatches"></div>
+      </div>
+      <div>
+        <h3>Chained Master References</h3>
+        <div id="ref-gallery" class="ref-grid"></div>
+      </div>
+    </aside>
+
+    <section class="stage">
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <h3>Phase 2 · Concept Art Industrial Design Brief</h3>
+            <div style="font-size:12px;color:var(--muted)">Plan the in-world purpose &amp; functional mechanism before generating art.</div>
+          </div>
+          <span class="pill" id="active-paradigm-pill">verdigris_solarpunk</span>
+        </div>
+        <div class="grid2">
+          <label>Asset ID <input id="brief-id" placeholder="e.g. steam_gauntlet_hero" /></label>
+          <label>Category
+            <select id="brief-category">
+              <option value="character">Character / Hero</option>
+              <option value="animation_sheet">Animation Sheet</option>
+              <option value="structure">Structure / Architecture</option>
+              <option value="prop">Weapon / Prop / Relic</option>
+              <option value="environment">Arena / Environment</option>
+              <option value="vfx">VFX / Energy</option>
+              <option value="ui">Diegetic UI / HUD</option>
+            </select>
+          </label>
+        </div>
+        <label>Asset Name <input id="brief-name" placeholder="e.g. Boiler-Knight Artificer" /></label>
+        <label>In-World Purpose (Required — Why does it exist in the world &amp; gameplay?)
+          <textarea id="brief-purpose" placeholder="What role does this character, building, or weapon serve in daily life and combat?"></textarea>
+        </label>
+        <label>Industrial Design &amp; Mechanism (Required — How does it open, vent, fold, or harness power?)
+          <textarea id="brief-mechanism" placeholder="Describe the hinges, valves, conduits, gears, or energy core so the art looks engineered, not generic."></textarea>
+        </label>
+        <label>Silhouette Cue <input id="brief-silhouette" placeholder="Distinctive macro silhouette shape" /></label>
+        <div class="row">
+          <button class="btn primary" id="btn-plan-brief">Save Brief &amp; Compile Agent Task</button>
+          <button class="btn teal" id="btn-queue-task">Save pending-task.json for Antigravity</button>
+          <button class="btn" id="btn-copy-prompt">Copy Prompt</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Phase 3 · Agent-Native Handoff (Zero API Keys)</h3>
+        <pre id="compiled-prompt">Select a planned asset or save a Concept Art Brief above to compile its locked World Bible task for Antigravity / Gemini.</pre>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <h3>Phase 4 · Auto-Slice Production Sheet (Transparent PNGs)</h3>
+          <input type="file" id="slice-file" accept="image/png" style="width:auto" />
+        </div>
+        <div id="slice-status" style="font-size:11px;color:var(--muted)">Upload any multi-asset production sheet PNG on a solid studio background to auto-slice individual game sprites.</div>
+        <div id="slice-results" class="slice-grid"></div>
+      </div>
+    </section>
+
+    <aside class="right">
+      <div>
+        <h3>Planned Asset Roster</h3>
+        <div id="roster-list" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+      <div>
+        <h3>Generated World Assets</h3>
+        <div id="gen-status" style="font-size:11px;color:var(--muted);margin-bottom:6px">Assets generated natively by Antigravity / Gemini into <code>worlds/&lt;slug&gt;/generated/</code> appear here automatically.</div>
+        <div id="gen-gallery" class="ref-grid"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- TAB 2: HYPERFRAMES-STYLE COMPOSITION PREVIEW & DETERMINISTIC RENDER -->
+  <main id="tab-compositions">
+    <aside>
+      <div>
+        <h3>compositions/*.asset.html</h3>
+        <div id="comp-list" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);line-height:1.5">
+        Ask Antigravity or Gemini to write any <code>.asset.html</code> using <code>skills/hypersprites/SKILL.md</code> — zero API keys or paid MCP needed.
+      </div>
+    </aside>
+
+    <section class="stage" style="justify-content:center">
+      <div class="checker"><iframe id="comp-frame" width="256" height="256"></iframe></div>
+      <div class="row" style="background:var(--panel);padding:10px 14px;border-radius:8px;border:1px solid var(--border);min-width:380px">
+        <button class="btn primary" id="btn-play">Pause</button>
+        <input type="range" id="scrubber" min="0" max="7" value="0" style="flex:1" />
+        <span id="frame-label" style="font-size:12px;color:var(--muted);min-width:64px">F 1 / 8</span>
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px;text-align:center">Deterministic Spritesheet Output</div>
+        <canvas id="sheet-preview" width="512" height="128" style="max-width:100%"></canvas>
+      </div>
+    </section>
+
+    <aside class="right">
+      <div>
+        <h3>Deterministic Export</h3>
+        <div class="row">
+          <button class="btn primary" id="btn-render-sheet">Render Spritesheet PNG</button>
+          <button class="btn" id="btn-dl-atlas">Atlas JSON</button>
+          <button class="btn" id="btn-dl-godot">Godot 4 .tres</button>
+          <button class="btn" id="btn-dl-unity">Unity .meta</button>
+        </div>
+      </div>
+      <div>
+        <h3>Inspector / Export Output</h3>
+        <pre id="export-out">Select a composition and click "Render Spritesheet PNG".</pre>
+      </div>
+    </aside>
+  </main>
+
+  <!-- TAB 3: WANG TILEMAP -->
+  <main id="tab-tilemap">
+    <aside>
+      <h3>Dual-Grid Wang Biome</h3>
+      <select id="biome-select">
+        <option value="meadow">Meadow (Grass on Dirt)</option>
+        <option value="snow">Snow (Ice on Stone)</option>
+        <option value="dungeon">Dungeon (Slate on Void)</option>
+      </select>
+      <button class="btn primary" id="btn-gen-wang">Generate 16-Tile Set</button>
+      <canvas id="wang-preview" width="192" height="192"></canvas>
+    </aside>
+    <section class="stage" style="justify-content:center">
+      <div style="font-size:12px;color:var(--muted)">Left-click to paint · Right-click to erase</div>
+      <canvas id="tilemap-canvas" width="512" height="384"></canvas>
+    </section>
+    <aside class="right">
+      <h3>Engine Export</h3>
+      <div class="row">
+        <button class="btn primary" data-map-export="json">Sprite Fusion JSON</button>
+        <button class="btn" data-map-export="tiled_json">Tiled JSON</button>
+        <button class="btn" data-map-export="tmx">Tiled TMX</button>
+        <button class="btn" data-map-export="godot4">Godot 4</button>
+      </div>
+      <pre id="map-export-out">Paint terrain and click an engine target.</pre>
+    </aside>
+  </main>
+
+  <!-- TAB 4: PIXEL SNAPPER -->
+  <main id="tab-snapper">
+    <aside>
+      <h3>Upload Blurry AI PNG</h3>
+      <input type="file" id="snap-file" accept="image/png" />
+      <label>Colors <input type="number" id="snap-k" value="16" min="2" max="64" /></label>
+      <label>Pixel Size (0=Auto) <input type="number" id="snap-px" value="0" min="0" max="64" /></label>
+      <button class="btn primary" id="btn-snap">Snap to 1:1 Grid</button>
+    </aside>
+    <section class="stage" style="justify-content:center">
+      <div class="row" style="gap:20px">
+        <canvas id="snap-before" width="256" height="256"></canvas>
+        <canvas id="snap-after" width="256" height="256"></canvas>
+      </div>
+      <div id="snap-meta" style="font-size:12px;color:var(--muted)">Upload any PNG to recover its exact pixel grid.</div>
+    </section>
+    <aside class="right">
+      <h3>Download</h3>
+      <a id="snap-dl" class="btn primary" style="display:none;text-align:center;text-decoration:none" download="snapped.png">Download Snapped PNG</a>
+    </aside>
+  </main>
+
+  <script>
+    // Nav
+    document.querySelectorAll('nav button').forEach((b) => {
+      b.onclick = () => {
+        document.querySelectorAll('nav button').forEach((x) => x.classList.remove('active'));
+        document.querySelectorAll('main').forEach((m) => m.classList.remove('active'));
+        b.classList.add('active');
+        document.getElementById('tab-' + b.dataset.tab).classList.add('active');
+      };
+    });
+
+    // --- TAB 1: WORLDBUILDING & CONCEPT ART LAB ---
+    let currentWorldSlug = 'verdigris-sun-gold';
+    let currentBible = null;
+    let activeBriefId = null;
+    let lastCompiledPrompt = '';
+
+    async function initWorldLab() {
+      const pRes = await (await fetch('/api/paradigms')).json();
+      const pSel = document.getElementById('paradigm-select');
+      pSel.innerHTML = pRes.paradigms.map((p) => `<option value="${p.id}">${p.name}</option>`).join('');
+      await refreshWorldList();
+    }
+
+    async function refreshWorldList(selectSlug) {
+      const wRes = await (await fetch('/api/worlds')).json();
+      const wSel = document.getElementById('world-select');
+      wSel.innerHTML = wRes.worlds.map((w) => `<option value="${w.slug}">${w.worldName} (${w.paradigmId})</option>`).join('');
+      if (selectSlug) currentWorldSlug = selectSlug;
+      else if (wRes.worlds.length && !wRes.worlds.some((w) => w.slug === currentWorldSlug)) currentWorldSlug = wRes.worlds[0].slug;
+      wSel.value = currentWorldSlug;
+      await loadWorld(currentWorldSlug);
+    }
+
+    async function loadWorld(slug) {
+      currentWorldSlug = slug;
+      const data = await (await fetch('/api/world/bible?world=' + encodeURIComponent(slug))).json();
+      currentBible = data.bible;
+      document.getElementById('new-world-name').value = currentBible.worldName;
+      document.getElementById('paradigm-select').value = currentBible.paradigmId;
+      document.getElementById('active-paradigm-pill').textContent = currentBible.paradigmName;
+      document.getElementById('wr-power').innerHTML = `<strong>Power Source:</strong> ${currentBible.worldRules.powerSource}`;
+      document.getElementById('wr-daily').innerHTML = `<strong>Daily Tech:</strong> ${currentBible.worldRules.dailyTechUse}`;
+      document.getElementById('wr-materials').innerHTML = `<strong>Materials:</strong> ${currentBible.visualContract.materials.join(', ')}`;
+      document.getElementById('wr-swatches').innerHTML = Object.entries(currentBible.visualContract.palette)
+        .map(([k, hex]) => `<div class="swatch" style="background:${hex}" title="${k}: ${hex}">${hex}</div>`).join('');
+
+      const refGal = document.getElementById('ref-gallery');
+      if (currentBible.referenceChain?.length) {
+        refGal.innerHTML = currentBible.referenceChain.map((p) => `<img src="/${p}" alt="${p}" title="${p}" />`).join('');
+      } else {
+        refGal.innerHTML = `<div style="grid-column:1/-1;font-size:11px;color:var(--muted)">Drop master style PNG/JPGs into <code>worlds/${slug}/references/</code> to lock visual cohesion.</div>`;
+      }
+
+      const genGal = document.getElementById('gen-gallery');
+      if (data.generatedAssets?.length) {
+        genGal.innerHTML = data.generatedAssets.map((p) => `<img src="/${p}" alt="${p}" title="${p}" />`).join('');
+      } else {
+        genGal.innerHTML = `<div style="grid-column:1/-1;font-size:11px;color:var(--muted)">No generated images yet in <code>worlds/${slug}/generated/</code>.</div>`;
+      }
+
+      const roster = document.getElementById('roster-list');
+      roster.innerHTML = '';
+      (currentBible.plannedAssets || []).forEach((a) => {
+        const el = document.createElement('div');
+        el.className = 'item' + (a.id === activeBriefId ? ' active' : '');
+        el.innerHTML = `<strong>${a.name}</strong> <span class="pill" style="float:right">${a.category}</span><div style="color:var(--muted);margin-top:4px">${a.purpose.slice(0, 72)}...</div>`;
+        el.onclick = () => selectBrief(a);
+        roster.appendChild(el);
+      });
+      if (currentBible.plannedAssets?.length) selectBrief(currentBible.plannedAssets[0]);
+    }
+
+    async function selectBrief(a) {
+      activeBriefId = a.id;
+      document.getElementById('brief-id').value = a.id;
+      document.getElementById('brief-category').value = a.category;
+      document.getElementById('brief-name').value = a.name;
+      document.getElementById('brief-purpose').value = a.purpose;
+      document.getElementById('brief-mechanism').value = a.mechanism;
+      document.getElementById('brief-silhouette').value = a.silhouetteCue || '';
+      const res = await (await fetch('/api/world/agent-task', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ slug: currentWorldSlug, brief: a }),
+      })).json();
+      if (res.task) {
+        lastCompiledPrompt = res.task.prompt;
+        document.getElementById('compiled-prompt').textContent = JSON.stringify(res.task, null, 2);
+      }
+    }
+
+    document.getElementById('world-select').onchange = (e) => loadWorld(e.target.value);
+
+    document.getElementById('btn-save-world').onclick = async () => {
+      const worldName = document.getElementById('new-world-name').value.trim();
+      const paradigmId = document.getElementById('paradigm-select').value;
+      const res = await (await fetch('/api/world/bible', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ worldName: worldName || paradigmId, paradigmId }),
+      })).json();
+      if (res.error) return alert(res.error);
+      await refreshWorldList(res.slug);
+    };
+
+    document.getElementById('btn-plan-brief').onclick = async () => {
+      const brief = {
+        id: document.getElementById('brief-id').value.trim(),
+        category: document.getElementById('brief-category').value,
+        name: document.getElementById('brief-name').value.trim(),
+        purpose: document.getElementById('brief-purpose').value.trim(),
+        mechanism: document.getElementById('brief-mechanism').value.trim(),
+        silhouetteCue: document.getElementById('brief-silhouette').value.trim(),
+      };
+      const res = await (await fetch('/api/world/plan', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ slug: currentWorldSlug, brief }),
+      })).json();
+      if (res.error) return alert(res.error);
+      lastCompiledPrompt = res.compiledPrompt;
+      document.getElementById('compiled-prompt').textContent = JSON.stringify(res.task, null, 2);
+      activeBriefId = res.entry.id;
+      await loadWorld(currentWorldSlug);
+    };
+
+    document.getElementById('btn-queue-task').onclick = async () => {
+      const brief = {
+        id: document.getElementById('brief-id').value.trim(),
+        category: document.getElementById('brief-category').value,
+        name: document.getElementById('brief-name').value.trim(),
+        purpose: document.getElementById('brief-purpose').value.trim(),
+        mechanism: document.getElementById('brief-mechanism').value.trim(),
+        silhouetteCue: document.getElementById('brief-silhouette').value.trim(),
+      };
+      const res = await (await fetch('/api/world/agent-task', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ slug: currentWorldSlug, brief, savePending: true }),
+      })).json();
+      if (res.error) return alert(res.error);
+      document.getElementById('gen-status').textContent = `Saved worlds/${currentWorldSlug}/pending-task.json — tell Antigravity or Gemini "generate pending-task.json".`;
+    };
+
+    document.getElementById('btn-copy-prompt').onclick = () => {
+      navigator.clipboard?.writeText(lastCompiledPrompt || document.getElementById('compiled-prompt').textContent);
+    };
+
+    document.getElementById('slice-file').onchange = (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = async () => {
+        document.getElementById('slice-status').textContent = 'Auto-slicing transparent assets...';
+        const res = await (await fetch('/api/slice', {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ png_base64: r.result.split(',')[1] }),
+        })).json();
+        document.getElementById('slice-status').textContent = `Extracted ${res.count} transparent PNG assets! Click any slice to download.`;
+        document.getElementById('slice-results').innerHTML = (res.slices || []).map((s) => {
+          const src = 'data:image/png;base64,' + s.png_base64;
+          return `<a class="slice-card" href="${src}" download="asset_${s.index}.png" style="text-decoration:none"><img src="${src}" /><div>#${s.index} (${s.width}×${s.height})</div></a>`;
+        }).join('');
+      };
+      r.readAsDataURL(f);
+    };
+
+    initWorldLab();
+
+    // --- TAB 2: COMPOSITIONS ---
+    let comps = [];
+    let activeComp = null;
+    let curFrame = 0;
+    let playing = true;
+    const iframe = document.getElementById('comp-frame');
+    const scrubber = document.getElementById('scrubber');
+    const sheetCanvas = document.getElementById('sheet-preview');
+
+    function seekIframe(f) {
+      if (!activeComp || !iframe.contentWindow || !iframe.contentWindow.__asset) return;
+      curFrame = f % activeComp.meta.frames;
+      iframe.contentWindow.__asset.seek(curFrame, activeComp.meta.frames);
+      scrubber.value = curFrame;
+      document.getElementById('frame-label').textContent = `F ${curFrame + 1} / ${activeComp.meta.frames}`;
+    }
+
+    function selectComp(comp) {
+      activeComp = comp;
+      document.querySelectorAll('#comp-list .item').forEach((el) => el.classList.toggle('active', el.dataset.file === comp.file));
+      const scale = comp.meta.width <= 32 ? 8 : 2;
+      iframe.width = comp.meta.width * scale;
+      iframe.height = comp.meta.height * scale;
+      iframe.style.width = (comp.meta.width * scale) + 'px';
+      iframe.style.height = (comp.meta.height * scale) + 'px';
+      scrubber.max = Math.max(0, comp.meta.frames - 1);
+      iframe.onload = () => {
+        const stage = iframe.contentDocument.getElementById('stage');
+        if (stage) { stage.style.width = '100%'; stage.style.height = '100%'; }
+        seekIframe(0);
+      };
+      iframe.src = '/compositions/' + comp.file;
+      document.getElementById('export-out').textContent = JSON.stringify(comp.meta, null, 2);
+    }
+
+    async function loadComps() {
+      const data = await (await fetch('/api/compositions')).json();
+      comps = data.compositions;
+      const list = document.getElementById('comp-list');
+      list.innerHTML = '';
+      comps.forEach((c) => {
+        const d = document.createElement('div');
+        d.className = 'item';
+        d.dataset.file = c.file;
+        d.innerHTML = `<strong>${c.meta.name || c.file}</strong><div style="color:var(--muted);margin-top:2px">${c.meta.width}×${c.meta.height} · ${c.meta.frames}f @ ${c.meta.fps}fps ${c.ok ? '✓' : '✗'}</div>`;
+        d.onclick = () => selectComp(c);
+        list.appendChild(d);
+      });
+      if (comps.length) selectComp(comps[0]);
+    }
+    loadComps();
+
+    setInterval(() => { if (playing && activeComp) seekIframe(curFrame + 1); }, 100);
+    document.getElementById('btn-play').onclick = (e) => { playing = !playing; e.target.textContent = playing ? 'Pause' : 'Play'; };
+    scrubber.oninput = (e) => { playing = false; document.getElementById('btn-play').textContent = 'Play'; seekIframe(Number(e.target.value)); };
+
+    function renderDeterministicSheet(downloadPng = false) {
+      if (!activeComp || !iframe.contentWindow?.__asset) return null;
+      const { width, height, frames, fps, name, loop } = activeComp.meta;
+      const stage = iframe.contentDocument.getElementById('stage');
+      sheetCanvas.width = width * frames;
+      sheetCanvas.height = height;
+      const ctx = sheetCanvas.getContext('2d');
+      ctx.clearRect(0, 0, sheetCanvas.width, sheetCanvas.height);
+      const frameMeta = [];
+      for (let i = 0; i < frames; i++) {
+        iframe.contentWindow.__asset.seek(i, frames);
+        ctx.drawImage(stage, i * width, 0, width, height);
+        frameMeta.push({ index: i, name: `${name}_${String(i).padStart(2, '0')}`, x: i * width, y: 0, w: width, h: height, durationMs: Math.round(1000 / fps) });
+      }
+      const atlas = { name, frameWidth: width, frameHeight: height, columns: frames, rows: 1, frameCount: frames, fps, loop, frames: frameMeta };
+      document.getElementById('export-out').textContent = JSON.stringify(atlas, null, 2);
+      if (downloadPng) { const a = document.createElement('a'); a.href = sheetCanvas.toDataURL('image/png'); a.download = `${name}_sheet.png`; a.click(); }
+      return atlas;
+    }
+
+    function downloadText(filename, text) {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = filename; a.click();
+    }
+    document.getElementById('btn-render-sheet').onclick = () => renderDeterministicSheet(true);
+    document.getElementById('btn-dl-atlas').onclick = () => { const a = renderDeterministicSheet(false); if (a) downloadText(`${a.name}.json`, JSON.stringify(a, null, 2)); };
+    document.getElementById('btn-dl-godot').onclick = async () => {
+      const a = renderDeterministicSheet(false); if (!a) return;
+      const res = await (await fetch('/api/export-atlas', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ atlas: a }) })).json();
+      document.getElementById('export-out').textContent = res.godot_tres; downloadText(`${a.name}.tres`, res.godot_tres);
+    };
+    document.getElementById('btn-dl-unity').onclick = async () => {
+      const a = renderDeterministicSheet(false); if (!a) return;
+      const res = await (await fetch('/api/export-atlas', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ atlas: a }) })).json();
+      document.getElementById('export-out').textContent = res.unity_meta; downloadText(`${a.name}_sheet.png.meta`, res.unity_meta);
+    };
+
+    // --- TAB 3: WANG TILEMAP ---
+    const MAP_W = 16, MAP_H = 12, CELL = 32;
+    const terrain = Array.from({ length: MAP_H + 1 }, (_, y) => Array.from({ length: MAP_W + 1 }, (_, x) => x > 2 && x < 13 && y > 2 && y < 10));
+    let wangImg = null;
+    const tCanvas = document.getElementById('tilemap-canvas');
+    const tCtx = tCanvas.getContext('2d');
+    const wCtx = document.getElementById('wang-preview').getContext('2d');
+    function drawMap() {
+      if (!wangImg) return;
+      tCtx.imageSmoothingEnabled = false;
+      for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
+        const m = (terrain[y][x] ? 1 : 0) | (terrain[y][x + 1] ? 2 : 0) | (terrain[y + 1][x] ? 4 : 0) | (terrain[y + 1][x + 1] ? 8 : 0);
+        tCtx.drawImage(wangImg, (m % 4) * 16, Math.floor(m / 4) * 16, 16, 16, x * CELL, y * CELL, CELL, CELL);
+      }
+    }
+    async function loadWang() {
+      const biome = document.getElementById('biome-select').value;
+      const d = await (await fetch('/api/wang', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ biome }) })).json();
+      const img = new Image();
+      img.onload = () => { wangImg = img; wCtx.imageSmoothingEnabled = false; wCtx.drawImage(img, 0, 0, 192, 192); drawMap(); };
+      img.src = 'data:image/png;base64,' + d.png_base64;
+    }
+    document.getElementById('btn-gen-wang').onclick = loadWang;
+    loadWang();
+    let drag = null;
+    tCanvas.oncontextmenu = (e) => e.preventDefault();
+    const paint = (e, v) => {
+      const r = tCanvas.getBoundingClientRect();
+      const gx = Math.round((e.clientX - r.left) / CELL), gy = Math.round((e.clientY - r.top) / CELL);
+      if (gx >= 0 && gx <= MAP_W && gy >= 0 && gy <= MAP_H) { terrain[gy][gx] = v; drawMap(); }
+    };
+    tCanvas.onmousedown = (e) => { drag = e.button !== 2; paint(e, drag); };
+    tCanvas.onmousemove = (e) => { if (drag !== null) paint(e, drag); };
+    window.onmouseup = () => { drag = null; };
+    document.querySelectorAll('[data-map-export]').forEach((b) => {
+      b.onclick = async () => {
+        const tiles = [];
+        for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
+          const m = (terrain[y][x] ? 1 : 0) | (terrain[y][x + 1] ? 2 : 0) | (terrain[y + 1][x] ? 4 : 0) | (terrain[y + 1][x + 1] ? 8 : 0);
+          tiles.push({ id: String(m), x, y });
+        }
+        const res = await (await fetch('/api/export-map', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ format: b.dataset.mapExport, map: { tileSize: 16, mapWidth: MAP_W, mapHeight: MAP_H, layers: [{ name: 'Terrain', collider: true, tiles }] } }) })).json();
+        document.getElementById('map-export-out').textContent = res.content || JSON.stringify(res.files, null, 2);
+      };
+    });
+
+    // --- TAB 4: PIXEL SNAPPER ---
+    let upB64 = null;
+    document.getElementById('snap-file').onchange = (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        upB64 = r.result.split(',')[1];
+        const img = new Image();
+        img.onload = () => { const c = document.getElementById('snap-before').getContext('2d'); c.imageSmoothingEnabled = false; c.clearRect(0, 0, 256, 256); c.drawImage(img, 0, 0, 256, 256); };
+        img.src = r.result;
+      };
+      r.readAsDataURL(f);
+    };
+    document.getElementById('btn-snap').onclick = async () => {
+      if (!upB64) return alert('Upload a PNG first');
+      const d = await (await fetch('/api/snap', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ png_base64: upB64, k_colors: document.getElementById('snap-k').value, pixel_size: document.getElementById('snap-px').value }) })).json();
+      const src = 'data:image/png;base64,' + d.png_base64;
+      const img = new Image();
+      img.onload = () => { const c = document.getElementById('snap-after').getContext('2d'); c.imageSmoothingEnabled = false; c.clearRect(0, 0, 256, 256); c.drawImage(img, 0, 0, 256, 256); };
+      img.src = src;
+      document.getElementById('snap-meta').textContent = `Snapped to ${d.width}×${d.height} (step ${d.detectedStepX}×${d.detectedStepY})`;
+      const dl = document.getElementById('snap-dl'); dl.href = src; dl.style.display = 'inline-block';
+    };
+  </script>
+</body>
+</html>

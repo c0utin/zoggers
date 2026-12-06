@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>html,body{margin:0;padding:0;background:transparent;overflow:hidden;}canvas{display:block;image-rendering:pixelated;}</style>
+</head>
+<body data-name="slime_bounce" data-width="16" data-height="16" data-frames="4" data-fps="8" data-loop="true">
+  <canvas id="stage" width="16" height="16"></canvas>
+  <script>
+    const ctx = document.getElementById('stage').getContext('2d');
+    const PAL = { '.': null, o: '#16302b', d: '#256b46', m: '#43b358', l: '#8ae870', h: '#e3ffba', e: '#12171f', w: '#ffffff', s: '#102420' };
+    const FRAMES = [
+      ['................','................','................','................','.....oooooo.....','...oommmmmmoo...','..omllmmmmmmdo..','..omhlmmmmmmmo..','.omlmmmmmmmmmmo.','.ommmemmmmemmdo.','.ommmwmmmmwmmdo.','.ommmmmmmmmmdoo.','.odddddddddmdo..','..oodddddddoo...','...ossssssso....','................'],
+      ['................','................','................','................','................','................','....oooooooo....','..oommmmmmmmoo..','.omllmmmmmmmmmo.','.omhlmmmmmmmmdo.','omlmmemmmmemmmdo','ommmmwmmmmwmmmdo','oddddddddddddddo','.oooddddddddooo.','..oossssssssoo..','................'],
+      ['................','.....oooooo.....','....ommmmmmo....','...omllmmmmmo...','...omhlmmmmmo...','..omlmmmmmmmmo..','..ommemmmmemmo..','..ommwmmmmwmmo..','..ommmmmmmmmmo..','..ommmmmmmmmdo..','...ommmmmmmdo...','...oddddddddo...','....oooooooo....','................','.....osssso.....','................'],
+      ['................','................','................','................','................','....oooooooo....','..oommmmmmmmoo..','.omllmmmmmmmmdo.','.omhlmmmmmmmmdo.','.omlmmemmmmemdo.','.ommmmwmmmmwmdo.','.ommmmmmmmmmdoo.','.odddddddddmdo..','..oodddddddoo...','...ossssssso....','................']
+    ];
+
+    function renderFrame(frame) {
+      ctx.clearRect(0, 0, 16, 16);
+      const grid = FRAMES[frame % FRAMES.length];
+      for (let y = 0; y < 16; y++) {
+        for (let x = 0; x < 16; x++) {
+          const hex = PAL[grid[y][x]];
+          if (hex) { ctx.fillStyle = hex; ctx.fillRect(x, y, 1, 1); }
+        }
+      }
+    }
+
+    window.__asset = { seek: renderFrame };
+    renderFrame(0);
+  </script>
+</body>
+</html>
