@@ -10,8 +10,13 @@ name = "zoggers"
 # cdylib: loaded by the Android GameActivity. lib: used by the iOS/desktop binary.
 crate-type = ["lib", "cdylib"]
 
+[workspace]
+members = ["rules"]
+
 [dependencies]
 bevy = { version = "0.20.1", features = ["android-game-activity"] }
+# The game rules, kept free of Bevy so they can be tested and simulated on their own.
+zoggers-rules = { path = "rules" }
 
 # Faster debug builds: optimize dependencies, keep our crate quick to compile.
 [profile.dev]

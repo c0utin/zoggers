@@ -6520,4 +6520,9 @@ name = "zoggers"
 version = "0.1.0"
 dependencies = [
  "bevy",
+ "zoggers-rules",
 ]
+
+[[package]]
+name = "zoggers-rules"
+version = "0.1.0"

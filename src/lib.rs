@@ -1,11 +1,19 @@
 //! Zoggers: a Bevy app that runs on desktop, Android, and iOS.
+//!
+//! This is the rules prototype: rectangles and text, no sprites. The rules themselves live in the
+//! `zoggers-rules` crate; `game` turns taps into rule calls and `view` draws the result.
+
+mod game;
+mod view;
 
 use bevy::{
-    input::touch::TouchPhase,
     prelude::*,
+    ui_widgets::Activate,
     window::{ScreenEdge, WindowMode},
     winit::WinitSettings,
 };
+
+use game::{Action, Game};
 
 /// Entry point. `bevy_main` generates the Android boilerplate; `main.rs` calls it on iOS and desktop.
 #[bevy_main]
@@ -29,65 +37,54 @@ pub fn main() {
             ..default()
         }))
         .insert_resource(WinitSettings::mobile())
+        .insert_resource(Game::new(seed()))
         .add_systems(Startup, setup)
-        .add_systems(Update, (spin, touch_rotate))
+        .add_systems(Update, (playback, view::redraw).chain())
+        .add_observer(on_activate)
         .run();
 }
 
-#[derive(Component)]
-struct Spinner;
+/// The seed of the first run: `ZOGGERS_SEED` to replay a run, otherwise the clock.
+fn seed() -> u64 {
+    std::env::var("ZOGGERS_SEED")
+        .ok()
+        .and_then(|seed| seed.parse().ok())
+        .unwrap_or_else(|| {
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |since| since.as_secs() % 100_000)
+        })
+}
 
-fn setup(
-    mut commands: Commands,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<StandardMaterial>>,
-) {
+fn setup(mut commands: Commands) {
     commands.spawn((
-        Mesh3d(meshes.add(Cuboid::default())),
-        MeshMaterial3d(materials.add(Color::srgb(0.9, 0.4, 0.2))),
-        Spinner,
-    ));
-    commands.spawn((
-        PointLight {
-            intensity: 1_000_000.0,
-            // Shadows crash some Android devices: https://github.com/bevyengine/bevy/issues/8214
-            #[cfg(not(target_os = "android"))]
-            shadow_maps_enabled: true,
-            ..default()
-        },
-        Transform::from_xyz(4.0, 8.0, 4.0),
-    ));
-    commands.spawn((
-        Camera3d::default(),
-        Transform::from_xyz(0.0, 1.5, 4.0).looking_at(Vec3::ZERO, Vec3::Y),
+        Camera2d,
         // MSAA panics on some Android devices: https://github.com/bevyengine/bevy/issues/8229
         #[cfg(target_os = "android")]
         Msaa::Off,
     ));
 }
 
-fn spin(time: Res<Time>, mut cube: Single<&mut Transform, With<Spinner>>) {
-    cube.rotate_y(time.delta_secs() * 0.5);
+/// Seconds between playback steps of the auto-battle.
+const STEP_SECONDS: f32 = 0.55;
+
+/// Advances the auto-battle on a timer. Reads the game without marking it changed, so the
+/// screen is only rebuilt when a step actually happens.
+fn playback(time: Res<Time>, mut since: Local<f32>, mut game: ResMut<Game>) {
+    if !game.wants_tick() {
+        *since = 0.0;
+        return;
+    }
+    *since += time.delta_secs();
+    if *since >= STEP_SECONDS {
+        *since = 0.0;
+        game.tick();
+    }
 }
 
-/// Drag with a finger to rotate the cube.
-fn touch_rotate(
-    mut touches: MessageReader<TouchInput>,
-    mut last: Local<Option<Vec2>>,
-    mut cube: Single<&mut Transform, With<Spinner>>,
-) {
-    for touch in touches.read() {
-        match touch.phase {
-            TouchPhase::Started => *last = Some(touch.position),
-            TouchPhase::Moved => {
-                if let Some(prev) = *last {
-                    let delta = touch.position - prev;
-                    cube.rotate_y(delta.x * 0.01);
-                    cube.rotate_x(delta.y * 0.01);
-                }
-                *last = Some(touch.position);
-            }
-            TouchPhase::Ended | TouchPhase::Canceled => *last = None,
-        }
+/// Every button carries the [`Action`] it performs.
+fn on_activate(activate: On<Activate>, actions: Query<&Action>, mut game: ResMut<Game>) {
+    if let Ok(&action) = actions.get(activate.entity) {
+        game.act(action);
     }
 }
