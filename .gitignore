@@ -1,12 +1,22 @@
-.godot/
-.import/
-android/build/
-android/.gradle/
-export.cfg
-export_presets.cfg
+/target
+.env
+
+# Android
+mobile/android/.gradle
+mobile/android/build
+mobile/android/app/build
+mobile/android/app/src/main/jniLibs
+mobile/android/local.properties
+.cxx
+*.so
 *.apk
 *.aab
 *.keystore
-*.log
-games/*/lab/prompts/*.md
-!games/*/lab/prompts/.gitkeep
+
+# iOS
+mobile/ios/build
+xcuserdata
+project.xcworkspace
+
+.DS_Store
+.idea

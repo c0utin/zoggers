@@ -1,0 +1,25 @@
+[package]
+name = "zoggers"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "Apache-2.0"
+
+[lib]
+name = "zoggers"
+# cdylib: loaded by the Android GameActivity. lib: used by the iOS/desktop binary.
+crate-type = ["lib", "cdylib"]
+
+[dependencies]
+bevy = { version = "0.20.1", features = ["android-game-activity"] }
+
+# Faster debug builds: optimize dependencies, keep our crate quick to compile.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
