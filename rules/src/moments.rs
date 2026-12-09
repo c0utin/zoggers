@@ -32,13 +32,34 @@ pub struct Moment {
 }
 
 /// Plays the round the auto-battle way, after `orders`, and returns the board at its end.
-fn play_out(battle: &Battle, orders: &[Order]) -> Option<Battle> {
+pub fn play_out(battle: &Battle, orders: &[Order]) -> Option<Battle> {
     let mut fork = battle.fork();
     for &order in orders {
         fork.order(order).ok()?;
     }
     auto_orders(&mut fork);
     Some(fork.forecast())
+}
+
+/// Who first draws Excalibur if the battle plays itself with no choices taken: the unit's id
+/// and the round, 0 when a unit already holds it. Looks a few rounds ahead at most.
+pub fn first_sword(battle: &Battle) -> Option<(usize, u32)> {
+    if let Some(id) = battle.excalibur {
+        return Some((id, 0));
+    }
+    let mut fork = battle.fork();
+    for _ in 0..6 {
+        if fork.outcome.is_some() {
+            return None;
+        }
+        let round = fork.round;
+        auto_orders(&mut fork);
+        fork.end_turn();
+        if let Some(id) = fork.excalibur {
+            return Some((id, round));
+        }
+    }
+    None
 }
 
 /// Whether the battle should pause before this round, and with which choices.
@@ -66,6 +87,22 @@ pub fn detect(battle: &Battle) -> Option<Moment> {
             )),
             _ => {}
         }
+    }
+    if auto.excalibur != battle.excalibur
+        && let Some((side, slot)) = auto.holder()
+    {
+        let name = auto.unit(side, slot).map_or("someone", |u| u.def().name);
+        reasons.push(match side {
+            Side::Enemy => format!("If the round plays on its own, {name} takes Excalibur."),
+            // Who draws the sword matters: a tank soaks the attacks it draws, a striker doubles
+            // its damage but becomes everyone's target.
+            Side::Player => {
+                let verb = if battle.excalibur.is_none() { "draw" } else { "take" };
+                format!(
+                    "{name} is about to {verb} Excalibur, and then every enemy's basic attack goes at {name}. Is that the right hero?"
+                )
+            }
+        });
     }
     let lost = fallen(battle, &auto, Side::Player);
     if !lost.is_empty() {
@@ -135,6 +172,15 @@ fn result(before: &Battle, after: &Battle) -> String {
     }
     if after.breaks > before.breaks {
         parts.push("breaks the charge".into());
+    }
+    if after.excalibur != before.excalibur && after.outcome.is_none() {
+        parts.push(match after.holder() {
+            Some((side, slot)) => {
+                let name = after.unit(side, slot).map_or("someone", |u| u.def().name);
+                format!("{name} gets Excalibur")
+            }
+            None => "Excalibur goes back to the stone".into(),
+        });
     }
     let lost = fallen(before, after, Side::Player);
     if lost.is_empty() {

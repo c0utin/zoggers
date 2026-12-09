@@ -15,10 +15,19 @@ fn unit(name: &str) -> Unit {
     Unit::new(hero, 0, &Tuning::default())
 }
 
-/// A battle between the named heroes, with the enemy planning nothing but basic attacks.
+/// The default rules with hero passives off, so worked numbers check one rule at a time.
+fn without_passives() -> Tuning {
+    Tuning {
+        passives: false,
+        ..Tuning::default()
+    }
+}
+
+/// A battle between the named heroes, with the enemy planning nothing but basic attacks and
+/// hero passives off.
 fn battle(player: [Option<&str>; SLOTS], enemy: [Option<&str>; SLOTS]) -> Battle {
     let side = |names: [Option<&str>; SLOTS]| names.map(|name| name.map(unit));
-    let mut battle = Battle::new(side(player), side(enemy), Tuning::default());
+    let mut battle = Battle::new(side(player), side(enemy), without_passives());
     battle.intents.clear();
     battle
 }
@@ -290,7 +299,7 @@ fn relics_change_damage_and_the_mirror_copies_its_right_neighbour() {
     let mut battle = Battle::with_boons(
         side([Some("Arthur"), None, None, None]),
         side([Some("Bran"), None, None, None]),
-        Tuning::default(),
+        without_passives(),
         boons(&[Relic::Excalibur], 1, 0),
     );
     battle.intents.clear();
@@ -409,7 +418,7 @@ fn a_virtue_scroll_changes_who_the_hero_counters() {
     battle = Battle::new(
         [Some(arthur), None, None, None],
         [Some(unit("Bran")), None, None, None],
-        Tuning::default(),
+        without_passives(),
     );
     let hit = battle.hit(Side::Player, 0, 0, 100, true);
     assert_eq!((hit.might, hit.fury_pct, hit.damage), (6, 150, 9));
@@ -442,4 +451,127 @@ fn skipping_a_skirmish_gives_its_token_and_champions_show_the_region_curse() {
     };
     assert_eq!(options[0].kind, NodeKind::Champion);
     assert_eq!(options[0].curse, Some(run.curses[0]));
+}
+
+#[test]
+fn excalibur_goes_to_the_first_killer_draws_every_attack_and_passes_to_whoever_fells_its_holder() {
+    // Hengist faces a back-row Merlin in the left lane; Arthur faces Galahad in the right lane.
+    let mut battle = battle(
+        [Some("Hengist"), Some("Arthur"), None, None],
+        [None, Some("Galahad"), Some("Merlin"), None],
+    );
+    assert_eq!(battle.excalibur, None);
+    assert_eq!(battle.basic_target(Side::Enemy, 1), Some(1));
+
+    // Hengist hits Merlin for 11 a round (see above), so Merlin's 22 HP fall in round 2 and
+    // Hengist draws the sword. Ids are the starting slots: the player's 0-3, the enemy's 4-7.
+    end_turn_without_enemy_skills(&mut battle);
+    end_turn_without_enemy_skills(&mut battle);
+    assert_eq!(hp(&battle, Side::Enemy, 2), 0);
+    assert_eq!(battle.excalibur, Some(0));
+
+    // Galahad now leaves his own lane to attack the holder.
+    assert_eq!(battle.basic_target(Side::Enemy, 1), Some(0));
+
+    // Hengist (Valor, ATK 7) into Galahad (Faith): 7 x (0.75 x 2) = 10.5, rounded to 11.
+    // Without the sword the same hit is 7 x 0.75 = 5.25, rounded to 5.
+    assert_eq!(battle.hit(Side::Player, 0, 1, 100, true).damage, 11);
+
+    // Whoever fells the holder takes the sword.
+    battle.teams[0].slots[0].as_mut().unwrap().hp = 1;
+    end_turn_without_enemy_skills(&mut battle);
+    assert_eq!(hp(&battle, Side::Player, 0), 0);
+    assert_eq!(battle.excalibur, Some(5));
+    assert_eq!(battle.basic_target(Side::Player, 1), Some(1));
+}
+
+#[test]
+fn an_enemy_skill_still_fires_when_the_sword_holder_is_out_of_its_reach() {
+    // Merlin holds Excalibur in the back row, behind Arthur. Hengist plans Executioner on
+    // Galahad, who then swaps away, so the skill needs a new target.
+    let mut battle = battle(
+        [Some("Arthur"), Some("Galahad"), Some("Merlin"), None],
+        [Some("Hengist"), None, None, None],
+    );
+    battle.excalibur = Some(2);
+    battle.intents = vec![Order::Skill { slot: 0, target: 1 }];
+    battle.order(Order::Swap { a: 1, b: 3 }).unwrap();
+
+    // Merlin cannot be reached, so Executioner falls back to Arthur instead of being dropped.
+    assert!(matches!(
+        battle.intent(0),
+        Some(Intent::Skill {
+            hits: [true, false, false, false]
+        })
+    ));
+}
+
+#[test]
+fn a_kill_in_the_middle_of_a_skill_does_not_double_the_rest_of_it() {
+    // Merlin's Chain Lightning finishes Hengist first, which draws Excalibur, then hits Arthur.
+    let mut battle = battle(
+        [Some("Merlin"), None, None, None],
+        [Some("Hengist"), Some("Arthur"), None, None],
+    );
+    battle.teams[1].slots[0].as_mut().unwrap().hp = 1;
+    let arthur = hp(&battle, Side::Enemy, 1);
+    let expected = battle.hit(Side::Player, 0, 1, 100, false).damage;
+
+    battle.order(Order::Skill { slot: 0, target: 0 }).unwrap();
+    assert_eq!(battle.excalibur, Some(0));
+    assert_eq!(hp(&battle, Side::Enemy, 1), arthur - expected);
+}
+
+/// A battle between the named heroes with every rule on, passives included.
+fn battle_with_passives(player: [Option<&str>; SLOTS], enemy: [Option<&str>; SLOTS]) -> Battle {
+    let side = |names: [Option<&str>; SLOTS]| names.map(|name| name.map(unit));
+    let mut battle = Battle::new(side(player), side(enemy), Tuning::default());
+    battle.intents.clear();
+    battle
+}
+
+#[test]
+fn arthur_starts_with_the_sword_and_bedivere_sends_it_back_to_the_stone() {
+    // The player's Arthur is crowned before the enemy's.
+    let battle = battle_with_passives(
+        [None, Some("Arthur"), None, None],
+        [Some("Arthur"), None, None, None],
+    );
+    assert_eq!(battle.excalibur, Some(1));
+
+    // Bedivere fells the enemy Arthur, who holds the sword: it returns to the stone.
+    let mut battle = battle_with_passives(
+        [Some("Bedivere"), None, None, None],
+        [Some("Arthur"), Some("Galahad"), None, None],
+    );
+    assert_eq!(battle.excalibur, Some(4));
+    battle.teams[1].slots[0].as_mut().unwrap().hp = 1;
+    end_turn_without_enemy_skills(&mut battle);
+    assert_eq!(hp(&battle, Side::Enemy, 0), 0);
+    assert_eq!(battle.excalibur, None);
+
+    // His next kill leaves it there too.
+    battle.teams[1].slots[1].as_mut().unwrap().hp = 1;
+    end_turn_without_enemy_skills(&mut battle);
+    assert_eq!(battle.outcome, Some(Side::Player));
+    assert_eq!(battle.excalibur, None);
+}
+
+#[test]
+fn hengist_hits_the_holder_harder_and_nimue_shields_her_side_s_holder() {
+    // Hengist (Valor, ATK 7) into the sword-holding Arthur (Valor): 7 x 1 = 7 without the
+    // passive, 7 x 1.5 = 10.5, rounded to 11, with it.
+    let battle = battle_with_passives(
+        [Some("Hengist"), None, None, None],
+        [Some("Arthur"), None, None, None],
+    );
+    assert_eq!(battle.excalibur, Some(4));
+    assert_eq!(battle.hit(Side::Player, 0, 0, 100, true).damage, 11);
+
+    // With Nimue beside Arthur the holder takes a quarter less: 7 x 1.5 x 0.75 = 7.875, so 8.
+    let battle = battle_with_passives(
+        [Some("Hengist"), None, None, None],
+        [Some("Arthur"), Some("Nimue"), None, None],
+    );
+    assert_eq!(battle.hit(Side::Player, 0, 0, 100, true).damage, 8);
 }

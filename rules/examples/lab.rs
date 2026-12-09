@@ -25,6 +25,18 @@ const PLANNER: Bot = Bot::Planner { depth: 2 };
 fn main() {
     let quick = std::env::args().any(|arg| arg == "quick");
     let games = if quick { 200 } else { 2000 };
+    if std::env::args().any(|arg| arg == "heroes") {
+        heroes(games * 2);
+        return;
+    }
+    if std::env::args().any(|arg| arg == "fun") {
+        fun(games);
+        return;
+    }
+    if std::env::args().any(|arg| arg == "excalibur") {
+        excalibur(games);
+        return;
+    }
     if std::env::args().any(|arg| arg == "runs") {
         runs(games / 2);
         shop(games / 2);
@@ -40,6 +52,236 @@ fn main() {
     boss(games);
     moments(games);
     shop(games / 2);
+    excalibur(games);
+    fun(games);
+}
+
+/// How one battle felt, from the player's side.
+#[derive(Default)]
+struct Feel {
+    games: usize,
+    wins: usize,
+    rounds: u32,
+    /// Times the side ahead on HP changed.
+    lead_changes: usize,
+    /// Wins after being 15 points of HP share behind.
+    comebacks: usize,
+    /// Battles whose winner ended below 30% of its HP.
+    close: usize,
+    /// Rounds the auto-battle paused for a choice.
+    pauses: usize,
+}
+
+impl Feel {
+    fn add(&mut self, other: &Feel) {
+        self.games += other.games;
+        self.wins += other.wins;
+        self.rounds += other.rounds;
+        self.lead_changes += other.lead_changes;
+        self.comebacks += other.comebacks;
+        self.close += other.close;
+        self.pauses += other.pauses;
+    }
+}
+
+/// A side's HP as a share of its max HP, in percent.
+fn hp_share(battle: &Battle, side: Side) -> i32 {
+    let units = battle.team(side).slots.iter().flatten();
+    let (hp, max) = units.fold((0, 0), |(hp, max), u| (hp + u.hp.max(0), max + u.max_hp));
+    hp * 100 / max.max(1)
+}
+
+fn feel(bot: Bot, battle: &mut Battle, rng: &mut Rng) -> Feel {
+    let mut feel = Feel {
+        games: 1,
+        ..Feel::default()
+    };
+    let mut leader = 0i32;
+    let mut worst = 0i32;
+    while battle.outcome.is_none() {
+        if zoggers_rules::moments::detect(battle).is_some() {
+            feel.pauses += 1;
+        }
+        bot.give_orders(battle, rng);
+        battle.end_turn();
+        let lead = hp_share(battle, Side::Player) - hp_share(battle, Side::Enemy);
+        worst = worst.min(lead);
+        let now = lead.signum();
+        if now != 0 {
+            if leader != 0 && now != leader {
+                feel.lead_changes += 1;
+            }
+            leader = now;
+        }
+    }
+    let won = battle.outcome == Some(Side::Player);
+    let winner = if won { Side::Player } else { Side::Enemy };
+    feel.wins = usize::from(won);
+    feel.rounds = battle.round;
+    feel.comebacks = usize::from(won && worst <= -15);
+    feel.close = usize::from(hp_share(battle, winner) < 30);
+    feel
+}
+
+/// Question 10: which battle twists make fights swingier and more decided by the player?
+fn fun(games: usize) {
+    println!(
+        "## 10. Fun: battle twists ({games} battles per cell at +1 level, {} runs per row)",
+        games / 2
+    );
+    println!("Gap: planner minus masher. Depth: planning two orders ahead minus one.");
+    println!("Feel columns use auto + moments, the default way to play.\n");
+    println!(
+        "{:<26} {:>7} {:>8} {:>6} {:>6} {:>7} {:>8} {:>10} {:>6} {:>7} {:>8}",
+        "twist",
+        "masher",
+        "planner",
+        "gap",
+        "depth",
+        "auto+m",
+        "rounds",
+        "lead flips",
+        "comeb.",
+        "close",
+        "run win"
+    );
+    let classic = Tuning {
+        excalibur_pct: 0,
+        overtime_round: 0,
+        ..Tuning::default()
+    };
+    let sword = Tuning {
+        excalibur_pct: Tuning::default().excalibur_pct,
+        ..classic.clone()
+    };
+    let rows: Vec<(&str, Tuning)> = vec![
+        ("classic (no twist)", classic.clone()),
+        ("Excalibur", sword.clone()),
+        (
+            "overtime from round 5",
+            Tuning {
+                overtime_round: 5,
+                ..classic.clone()
+            },
+        ),
+        (
+            "vengeance +2 mana",
+            Tuning {
+                vengeance_mana: 2,
+                ..classic.clone()
+            },
+        ),
+        (
+            "Excalibur + overtime",
+            Tuning {
+                overtime_round: 5,
+                ..sword.clone()
+            },
+        ),
+        (
+            "same, no hero passives",
+            Tuning {
+                overtime_round: 5,
+                passives: false,
+                ..sword.clone()
+            },
+        ),
+        (
+            "Excalibur + vengeance",
+            Tuning {
+                vengeance_mana: 2,
+                ..sword.clone()
+            },
+        ),
+        (
+            "all three",
+            Tuning {
+                overtime_round: 5,
+                vengeance_mana: 2,
+                ..sword.clone()
+            },
+        ),
+    ];
+    for (name, tuning) in rows {
+        let masher = battles(Bot::Masher, games, 1, &tuning);
+        let planner = battles(PLANNER, games, 1, &tuning);
+        let shallow = battles(Bot::Planner { depth: 1 }, games, 1, &tuning);
+        let mut moments = Feel::default();
+        for f in parallel(games, |seed| {
+            let mut rng = Rng::new(seed);
+            let (_, mut battle) = matchup(&mut rng, 1, &tuning);
+            feel(Bot::Moments, &mut battle, &mut rng)
+        }) {
+            moments.add(&f);
+        }
+        let runs = parallel(games / 2, |seed| {
+            play_run_with(seed, Bot::Moments, Route::Random, Shopper::Saver, &tuning)
+        });
+        let won = runs.iter().filter(|r| r.won).count();
+        let n = moments.games as f64;
+        println!(
+            "{:<26} {:>6.1}% {:>7.1}% {:>5.1}% {:>5.1}% {:>6.1}% {:>8.1} {:>10.2} {:>5.1}% {:>6.1}% {:>7.1}%",
+            name,
+            masher.win_rate(),
+            planner.win_rate(),
+            planner.win_rate() - masher.win_rate(),
+            planner.win_rate() - shallow.win_rate(),
+            pct(moments.wins, moments.games),
+            f64::from(moments.rounds) / n,
+            moments.lead_changes as f64 / n,
+            pct(moments.comebacks, moments.wins.max(1)),
+            pct(moments.close, moments.games),
+            pct(won, runs.len()),
+        );
+        println!(
+            "{:<26} pauses per fight {:.2}",
+            "",
+            moments.pauses as f64 / n
+        );
+    }
+    println!();
+}
+
+/// Question 9: does Excalibur add decisions and swings, and how much does it cost the player?
+fn excalibur(games: usize) {
+    println!(
+        "## 9. Excalibur ({games} battles per cell at +1 level, {} runs per row)\n",
+        games / 2
+    );
+    println!(
+        "{:<22} {:>7} {:>8} {:>8} {:>9} {:>7} {:>12} {:>9}",
+        "sword", "masher", "moments", "planner", "skill gap", "rounds", "hand-offs", "run win"
+    );
+    for (name, sword) in [
+        ("none", 0),
+        ("holder x1.5", 150),
+        ("holder x2", 200),
+        ("holder x2.5", 250),
+    ] {
+        let tuning = Tuning {
+            excalibur_pct: sword,
+            ..Tuning::default()
+        };
+        let masher = battles(Bot::Masher, games, 1, &tuning);
+        let moments = battles(Bot::Moments, games, 1, &tuning);
+        let planner = battles(PLANNER, games, 1, &tuning);
+        let runs = parallel(games / 2, |seed| {
+            play_run_with(seed, Bot::Moments, Route::Random, Shopper::Saver, &tuning)
+        });
+        let won = runs.iter().filter(|r| r.won).count();
+        println!(
+            "{:<22} {:>6.1}% {:>7.1}% {:>7.1}% {:>8.1}% {:>7.1} {:>12.2} {:>8.1}%",
+            name,
+            masher.win_rate(),
+            moments.win_rate(),
+            planner.win_rate(),
+            planner.win_rate() - masher.win_rate(),
+            f64::from(moments.rounds) / moments.games as f64,
+            moments.moves as f64 / moments.games as f64,
+            pct(won, runs.len()),
+        );
+    }
+    println!();
 }
 
 /// Question 8: are the shop and relics worth engaging with?
@@ -134,6 +376,8 @@ struct Tally {
     rounds: u32,
     skills: usize,
     swaps: usize,
+    /// Times Excalibur changed hands.
+    moves: usize,
 }
 
 impl Tally {
@@ -143,6 +387,7 @@ impl Tally {
         self.rounds += other.rounds;
         self.skills += other.skills;
         self.swaps += other.swaps;
+        self.moves += other.moves;
     }
 
     fn win_rate(&self) -> f64 {
@@ -171,6 +416,7 @@ fn play(bot: Bot, battle: &mut Battle, rng: &mut Rng) -> Tally {
     }
     tally.wins = usize::from(battle.outcome == Some(Side::Player));
     tally.rounds = battle.round;
+    tally.moves = battle.sword_moves.len();
     tally
 }
 
@@ -483,7 +729,17 @@ struct RunResult {
 }
 
 fn play_run(seed: u64, bot: Bot, route: Route, shopper: Shopper) -> RunResult {
-    let mut run = Run::new(seed, Tuning::default());
+    play_run_with(seed, bot, route, shopper, &Tuning::default())
+}
+
+fn play_run_with(
+    seed: u64,
+    bot: Bot,
+    route: Route,
+    shopper: Shopper,
+    tuning: &Tuning,
+) -> RunResult {
+    let mut run = Run::new(seed, tuning.clone());
     let mut rng = Rng::new(seed ^ 0xABCD);
     loop {
         match &run.stage {

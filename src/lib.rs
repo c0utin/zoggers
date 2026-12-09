@@ -9,7 +9,7 @@ mod view;
 use bevy::{
     prelude::*,
     ui_widgets::Activate,
-    window::{ScreenEdge, WindowMode},
+    window::{PrimaryWindow, ScreenEdge, WindowMode},
     winit::WinitSettings,
 };
 
@@ -39,7 +39,11 @@ pub fn main() {
         .insert_resource(WinitSettings::mobile())
         .insert_resource(Game::new(seed()))
         .add_systems(Startup, setup)
-        .add_systems(Update, (playback, view::redraw).chain())
+        .add_systems(Update, fit_ui)
+        .add_systems(
+            Update,
+            (playback, view::redraw, view::load_portraits).chain(),
+        )
         .add_observer(on_activate)
         .run();
 }
@@ -63,6 +67,28 @@ fn setup(mut commands: Commands) {
         #[cfg(target_os = "android")]
         Msaa::Off,
     ));
+}
+
+/// The size the screens are laid out for. Smaller windows, such as a phone, scale the whole UI
+/// down so it fits; larger ones keep it at its natural size.
+const DESIGN_SIZE: Vec2 = Vec2::new(1280.0, 720.0);
+
+fn fit_ui(
+    windows: Query<&Window, (With<PrimaryWindow>, Changed<Window>)>,
+    mut scale: ResMut<UiScale>,
+) {
+    let Ok(window) = windows.single() else {
+        return;
+    };
+    // Measure the long and short sides, so a portrait window fits the layout too.
+    let (width, height) = (window.width(), window.height());
+    let (long, short) = (width.max(height), width.min(height));
+    let fit = (long / DESIGN_SIZE.x)
+        .min(short / DESIGN_SIZE.y)
+        .clamp(0.3, 1.0);
+    if (scale.0 - fit).abs() > 0.01 {
+        scale.0 = fit;
+    }
 }
 
 /// Seconds between playback steps of the auto-battle.

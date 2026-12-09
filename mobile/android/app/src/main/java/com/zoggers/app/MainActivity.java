@@ -1,5 +1,6 @@
 package com.zoggers.app;
 
+import android.os.Bundle;
 import android.view.View;
 
 import com.google.androidgamesdk.GameActivity;
@@ -7,6 +8,23 @@ import com.google.androidgamesdk.GameActivity;
 public class MainActivity extends GameActivity {
     static {
         System.loadLibrary("zoggers");
+    }
+
+    private Updater updater;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        updater = new Updater(this);
+        updater.check();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (updater != null) {
+            updater.resume();
+        }
     }
 
     @Override

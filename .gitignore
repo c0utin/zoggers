@@ -12,6 +12,8 @@ mobile/android/local.properties
 *.apk
 *.aab
 *.keystore
+# The shared debug key: every build must use it so updates install over each other.
+!mobile/android/app/zoggers-debug.keystore
 
 # iOS
 mobile/ios/build

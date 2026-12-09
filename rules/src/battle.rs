@@ -20,10 +20,17 @@
 //! its next phase. Enough damage to the charger, or a stun, breaks the charge and costs it that
 //! phase too.
 //!
+//! Excalibur starts each battle in the stone. The first unit, on either side, to defeat an enemy
+//! draws it. Its holder hits harder, but every basic attack of the other side goes at the holder,
+//! whatever its lane. Whoever defeats the holder takes the sword; a holder that falls to burn
+//! returns it to the stone.
+//!
 //! Nothing is random, so the board can be forecast exactly.
 
 use crate::ai;
-use crate::data::{Area, Effect, FAMILIES, Family, HEROES, HeroDef, HeroId, Reach, Tuning, Virtue};
+use crate::data::{
+    Area, Effect, FAMILIES, Family, HEROES, HeroDef, HeroId, Passive, Reach, Tuning, Virtue,
+};
 
 pub const SLOTS: usize = 4;
 
@@ -322,6 +329,12 @@ pub struct Battle {
     /// HP changes, for replaying a round step by step: the log line that reports the change, the
     /// unit's id, and its HP before and after.
     pub hp_marks: Vec<HpMark>,
+    /// Who acts on each action line, for replaying a round: the log line and the unit's id.
+    pub actors: Vec<(usize, usize)>,
+    /// The id of the unit holding Excalibur; `None` while it is in the stone.
+    pub excalibur: Option<usize>,
+    /// Every time Excalibur changed hands: the log line that reports it, and the new holder.
+    pub sword_moves: Vec<(usize, Option<usize>)>,
     /// Charges started and charges the player broke, for the balance lab.
     pub charges: u32,
     pub breaks: u32,
@@ -365,15 +378,55 @@ impl Battle {
             boons,
             log: Vec::new(),
             hp_marks: Vec::new(),
+            actors: Vec::new(),
+            excalibur: None,
+            sword_moves: Vec::new(),
             charges: 0,
             breaks: 0,
             logging: true,
         };
         battle.check_outcome();
         if battle.outcome.is_none() {
+            battle.crown_the_king();
             battle.start_round();
         }
         battle
+    }
+
+    /// The first Rightful King fielded, the player's before the enemy's, starts with the sword.
+    fn crown_the_king(&mut self) {
+        if self.tuning.excalibur_pct == 0 {
+            return;
+        }
+        let king = [Side::Player, Side::Enemy].into_iter().find_map(|side| {
+            (0..SLOTS)
+                .filter_map(|slot| self.unit(side, slot))
+                .find(|unit| self.has(unit, Passive::RightfulKing))
+                .map(|unit| unit.id)
+        });
+        let Some(id) = king else {
+            return;
+        };
+        self.excalibur = Some(id);
+        self.say(|battle| {
+            let name = battle.find(id).map_or("nobody", |u| u.def().name);
+            format!("{name}, the rightful king, draws Excalibur!")
+        });
+        if self.logging {
+            self.sword_moves.push((self.log.len() - 1, Some(id)));
+        }
+    }
+
+    /// Whether `unit` has `passive`, with passives switched on.
+    pub fn has(&self, unit: &Unit, passive: Passive) -> bool {
+        self.tuning.passives && unit.def().passive == Some(passive)
+    }
+
+    /// Whether `side` fields a living unit with `passive`.
+    fn fields(&self, side: Side, passive: Passive) -> bool {
+        (0..SLOTS)
+            .filter_map(|slot| self.unit(side, slot))
+            .any(|unit| self.has(unit, passive))
     }
 
     pub fn team(&self, side: Side) -> &Team {
@@ -399,6 +452,9 @@ impl Battle {
             boons: self.boons,
             log: Vec::new(),
             hp_marks: Vec::new(),
+            actors: Vec::new(),
+            excalibur: self.excalibur,
+            sword_moves: Vec::new(),
             charges: self.charges,
             breaks: self.breaks,
             logging: false,
@@ -409,6 +465,15 @@ impl Battle {
         if self.logging {
             let line = line(self);
             self.log.push(line);
+        }
+    }
+
+    /// Ties the action line just written to the unit that acts.
+    fn acted_by(&mut self, side: Side, slot: usize) {
+        if self.logging
+            && let Some(unit) = self.unit(side, slot)
+        {
+            self.actors.push((self.log.len() - 1, unit.id));
         }
     }
 
@@ -433,8 +498,24 @@ impl Battle {
 
     // ---- Targeting ----
 
-    /// Whom the hero in `slot` hits with a basic attack: its own lane first, front before back.
+    /// Where Excalibur is: the holder's side and slot, or `None` while it is in the stone.
+    pub fn holder(&self) -> Option<(Side, usize)> {
+        let id = self.excalibur?;
+        [Side::Player, Side::Enemy].into_iter().find_map(|side| {
+            (0..SLOTS)
+                .find(|&slot| self.unit(side, slot).is_some_and(|unit| unit.id == id))
+                .map(|slot| (side, slot))
+        })
+    }
+
+    /// Whom the hero in `slot` hits with a basic attack: the enemy holding Excalibur if there is
+    /// one, otherwise its own lane first, front before back.
     pub fn basic_target(&self, attacker: Side, slot: usize) -> Option<usize> {
+        if let Some((side, holder)) = self.holder()
+            && side != attacker
+        {
+            return Some(holder);
+        }
         let defenders = self.team(attacker.other());
         defenders
             .foremost(lane(slot))
@@ -530,6 +611,20 @@ impl Battle {
         if is_front(target) {
             times(100 - 20 * self.team(attacker.other()).tier(Family::RoundTable));
         }
+        if let Some(extra) = self.overtime_pct() {
+            times(100 + extra);
+        }
+        if self.tuning.excalibur_pct > 0 && self.excalibur == Some(unit.id) {
+            times(self.tuning.excalibur_pct);
+        }
+        if self.tuning.excalibur_pct > 0 && self.excalibur == Some(victim.id) {
+            if self.has(unit, Passive::SwordHungry) {
+                times(150);
+            }
+            if self.fields(attacker.other(), Passive::LadyOfTheLake) {
+                times(75);
+            }
+        }
         if attacker == Side::Player {
             times(100 + boons.damage_pct);
             if unit.virtue == Virtue::Valor && !unit.struck {
@@ -549,6 +644,12 @@ impl Battle {
             fury_pct,
             damage,
         }
+    }
+
+    /// Extra damage this round from overtime, in percent, once it has begun.
+    pub fn overtime_pct(&self) -> Option<i32> {
+        let start = self.tuning.overtime_round;
+        (start > 0 && self.round >= start).then(|| 25 * (self.round - start + 1) as i32)
     }
 
     /// Mana a unit's skill costs `side` right now, with curses.
@@ -723,6 +824,9 @@ impl Battle {
         }
         self.clear_shields(Side::Player);
         self.say(|battle| format!("-- Round {} --", battle.round));
+        if let Some(extra) = self.overtime_pct() {
+            self.say(|_| format!("Overtime! All damage +{extra}% this round"));
+        }
         self.start_charges();
         self.intents = ai::plan_enemy(self);
     }
@@ -758,6 +862,7 @@ impl Battle {
                     skill.name
                 )
             });
+            self.acted_by(Side::Enemy, slot);
         }
     }
 
@@ -821,8 +926,15 @@ impl Battle {
         if self.skill_hits(side, slot, target).contains(&true) {
             return Some(order);
         }
+        // The basic-attack target, unless it is a sword holder the skill cannot reach; then the
+        // first enemy in the caster's lane, which a skill can always reach.
+        let foes = self.team(side.other());
         let fallback = match unit.def().skill.area {
-            Area::Enemy | Area::AnyEnemy => self.basic_target(side, slot)?,
+            Area::Enemy | Area::AnyEnemy => self
+                .basic_target(side, slot)
+                .filter(|&target| self.skill_targets(side, slot)[target])
+                .or_else(|| foes.foremost(lane(slot)))
+                .or_else(|| foes.foremost(1 - lane(slot)))?,
             _ => slot,
         };
         Some(Order::Skill {
@@ -858,6 +970,7 @@ impl Battle {
         let skill = unit.def().skill;
         let cost = self.skill_cost(side, unit);
         let caster_attack = unit.attack();
+        let caster = unit.id;
         let hits = self.skill_hits(side, slot, target);
         let receiving = if skill.area.hits_enemies() {
             side.other()
@@ -872,6 +985,7 @@ impl Battle {
             }
         }
         self.say(|battle| format!("{} uses {}", battle.name(side, slot), skill.name));
+        self.acted_by(side, slot);
 
         for &effect in skill.effects {
             if let Effect::Mana(amount) = effect {
@@ -889,20 +1003,27 @@ impl Battle {
                 }
                 continue;
             }
+            // Work out every hit before any lands, so a kill that moves Excalibur mid-skill does
+            // not change the skill's other hits.
+            let planned: [Option<Hit>; SLOTS] = std::array::from_fn(|s| {
+                let victim = self.unit(receiving, s).filter(|_| hits[s])?;
+                let pct = match effect {
+                    Effect::Damage(pct) => pct,
+                    Effect::Execute { low_pct, .. } if victim.hp * 2 <= victim.max_hp => low_pct,
+                    Effect::Execute { pct, .. } => pct,
+                    _ => return None,
+                };
+                Some(self.hit(side, slot, s, pct, false))
+            });
             for s in (0..SLOTS).filter(|&s| hits[s]) {
                 let Some(victim) = self.unit(receiving, s) else {
                     continue;
                 };
                 match effect {
-                    Effect::Damage(pct) => {
-                        let hit = self.hit(side, slot, s, pct, false);
-                        self.strike(receiving, s, hit);
-                    }
-                    Effect::Execute { pct, low_pct } => {
-                        let low = victim.hp * 2 <= victim.max_hp;
-                        let pct = if low { low_pct } else { pct };
-                        let hit = self.hit(side, slot, s, pct, false);
-                        self.strike(receiving, s, hit);
+                    Effect::Damage(_) | Effect::Execute { .. } => {
+                        if let Some(hit) = planned[s] {
+                            self.strike(receiving, s, hit, caster);
+                        }
                     }
                     Effect::Stun => {
                         if victim.charging {
@@ -988,7 +1109,9 @@ impl Battle {
                 continue;
             };
             let hit = self.hit(side, slot, target, 100, true);
-            self.unit_mut(side, slot).acted = true;
+            let attacker = self.unit_mut(side, slot);
+            attacker.acted = true;
+            let attacker = attacker.id;
             self.say(|battle| {
                 format!(
                     "{} attacks {}",
@@ -996,7 +1119,8 @@ impl Battle {
                     battle.name(side.other(), target)
                 )
             });
-            self.strike(side.other(), target, hit);
+            self.acted_by(side, slot);
+            self.strike(side.other(), target, hit, attacker);
             if let Some(unit) = self.team_mut(side).unit_mut(slot) {
                 unit.struck = true;
             }
@@ -1004,11 +1128,12 @@ impl Battle {
     }
 
     /// A hit lands, and the log shows how it was worked out.
-    fn strike(&mut self, side: Side, slot: usize, hit: Hit) {
-        self.damage(side, slot, hit.damage, Some(hit));
+    fn strike(&mut self, side: Side, slot: usize, hit: Hit, by: usize) {
+        self.damage(side, slot, hit.damage, Some((hit, by)));
     }
 
-    fn damage(&mut self, side: Side, slot: usize, amount: i32, hit: Option<Hit>) {
+    /// `hit` is the hit and the id of the unit that dealt it; `None` for burn.
+    fn damage(&mut self, side: Side, slot: usize, amount: i32, hit: Option<(Hit, usize)>) {
         let tuning = self.tuning.clone();
         let Some(unit) = self.team_mut(side).unit_mut(slot) else {
             return;
@@ -1027,7 +1152,7 @@ impl Battle {
         };
         self.say(|battle| {
             let name = battle.name(side, slot);
-            let math = hit.map_or(String::new(), |hit| {
+            let math = hit.map_or(String::new(), |(hit, _)| {
                 format!(" [{} x {}]", hit.might, fury_text(hit.fury_pct))
             });
             match (absorbed, died) {
@@ -1046,6 +1171,65 @@ impl Battle {
         }
         if died {
             self.check_outcome();
+            let vengeance = self.tuning.vengeance_mana;
+            if vengeance > 0 && self.outcome.is_none() {
+                let cap = self.tuning.mana_cap;
+                let team = self.team_mut(side);
+                team.mana = (team.mana + vengeance).min(cap);
+                self.say(|_| format!("  Their allies swear vengeance: +{vengeance} mana"));
+            }
+            if self.outcome.is_none() {
+                self.pass_excalibur(mark.0, hit.map(|(_, by)| by));
+            }
+        }
+    }
+
+    /// The unit `fallen` was defeated by `killer`, or by burn when `killer` is `None`.
+    fn pass_excalibur(&mut self, fallen: usize, killer: Option<usize>) {
+        if self.tuning.excalibur_pct == 0 {
+            return;
+        }
+        let name = |battle: &Battle, id: usize| battle.find(id).map_or("nobody", |u| u.def().name);
+        let next = match (self.excalibur, killer) {
+            (None, Some(killer)) => Some(killer),
+            (Some(holder), killer) if holder == fallen => killer,
+            _ => return,
+        };
+        let drawn = self.excalibur.is_none();
+        let keeper = next
+            .and_then(|id| self.find(id))
+            .is_some_and(|unit| self.has(unit, Passive::LakeKeeper));
+        if keeper {
+            // The sword was in the stone and stays there: nothing changed hands.
+            if drawn {
+                self.say(|battle| {
+                    format!(
+                        "  {} leaves Excalibur in the stone",
+                        name(battle, killer.unwrap())
+                    )
+                });
+                return;
+            }
+            self.excalibur = None;
+            self.say(|battle| {
+                format!(
+                    "  {} returns Excalibur to the lake",
+                    name(battle, killer.unwrap())
+                )
+            });
+            if self.logging {
+                self.sword_moves.push((self.log.len() - 1, None));
+            }
+            return;
+        }
+        self.excalibur = next;
+        self.say(|battle| match next {
+            Some(id) if drawn => format!("  {} draws Excalibur from the stone!", name(battle, id)),
+            Some(id) => format!("  {} takes Excalibur!", name(battle, id)),
+            None => "  Excalibur returns to the stone".into(),
+        });
+        if self.logging {
+            self.sword_moves.push((self.log.len() - 1, next));
         }
     }
 

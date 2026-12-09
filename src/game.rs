@@ -58,6 +58,10 @@ pub enum Action {
     BossTrial,
     /// Switch between the auto-battle with big moments and full control.
     ToggleMode,
+    /// Close the title screen and play.
+    Start,
+    /// Open the title screen, which explains the goal and the rules.
+    HowToPlay,
     /// Take one of the choices at a big moment.
     TakeChoice(usize),
     /// Show the rest of the round at once.
@@ -75,6 +79,8 @@ pub struct Game {
     pub shown: usize,
     /// Auto-battle: the battle is paused for this decision.
     pub moment: Option<Moment>,
+    /// The title screen is open; the battle waits behind it.
+    pub intro: bool,
 }
 
 impl Game {
@@ -90,6 +96,7 @@ impl Game {
             auto,
             shown: 0,
             moment: None,
+            intro: true,
         }
     }
 
@@ -139,11 +146,15 @@ impl Game {
             Action::NewRun => {
                 let seed = self.seed.wrapping_add(1);
                 *self = Game::with_run(Run::new(seed, Tuning::default()), seed, self.auto);
+                self.intro = false;
             }
             Action::BossTrial => {
                 let seed = self.seed.wrapping_add(1);
                 *self = Game::with_run(Run::boss_trial(seed, Tuning::default()), seed, self.auto);
+                self.intro = false;
             }
+            Action::Start => self.intro = false,
+            Action::HowToPlay => self.intro = true,
             Action::ToggleMode => {
                 self.auto = !self.auto;
                 self.moment = None;
@@ -217,7 +228,7 @@ impl Game {
 
     /// Whether the auto-battle has something to do on its next tick.
     pub fn wants_tick(&self) -> bool {
-        match (self.auto, self.run.battle()) {
+        match (self.auto && !self.intro, self.run.battle()) {
             (true, Some(battle)) => {
                 self.shown < battle.log.len() || (battle.outcome.is_none() && self.moment.is_none())
             }

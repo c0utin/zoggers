@@ -39,6 +39,9 @@ you pick one of up to three choices, each showing what it will cost before you c
   Fury". You can skip a Skirmish: you still gain its level and keep your HP, and take a token
   (free rerolls, an extra relic offer, a free scroll, or 6 gold) instead of its gold and shop.
 - Each side fields four heroes in two lanes, each with a front and a back slot.
+- Before each fight the formation screen previews round 1 with your line-up: whom each hero
+  hits, who targets your heroes, what the round costs, and who will likely draw Excalibur. It
+  never shows who wins.
 - Heroes attack on their own, at the first enemy in their lane. Where a hero stands decides whom
   it hits and who hits it.
 - Each round you get 3 mana (6 at most) to spend on skills and on swapping two of your slots.
@@ -55,6 +58,13 @@ you pick one of up to three choices, each showing what it will cost before you c
   rules, like Balatro's Jokers. You hold up to 5; Merlin's Mirror copies the relic to its right,
   so their order matters. A scroll changes one hero for the run: a new virtue, a second family,
   or melee and ranged swapped. Reroll the shop for 2 gold, then 3, and so on.
+- Excalibur starts every battle in the stone. The first hero, on either side, to defeat an enemy
+  draws it: its holder deals x2 Fury, but every basic attack of the other side goes at the holder.
+  Whoever defeats the holder takes the sword. The auto-battle pauses when a different move would change who gets it.
+- Four heroes react to the sword: Arthur draws it when the fight starts, Bedivere never takes it
+  (his kills send it back to the stone), Nimue's side takes 25% less damage on its holder, and
+  Hengist deals +50% to an enemy holder.
+- Overtime: from round 5, every hit deals 25% more each round (burn does not), so fights end and late swings happen.
 - The boss, Morgana, charges Doom for a round in plain view, then fires it. Deal a quarter of her
   max HP in damage, or stun her, to break the charge. "Boss trial" starts a run at the boss.
 
@@ -83,6 +93,16 @@ cargo ndk -t arm64-v8a -P 31 -o mobile/android/app/src/main/jniLibs build --rele
 cd mobile/android && ./gradlew assembleDebug
 # APK: mobile/android/app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+### Updates without reinstalling
+
+At launch the app reads `version.json` from the latest GitHub release and offers to install a
+newer build in place. Every build is signed with `app/zoggers-debug.keystore`, a debug key kept
+in the repo on purpose so builds from any machine install over each other.
+
+```sh
+mobile/android/publish.sh "What changed"   # builds, then creates a GitHub release with the APK
 ```
 
 ## iOS

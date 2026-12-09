@@ -559,13 +559,27 @@ impl Run {
 
     /// Formation stage: start the battle.
     pub fn fight(&mut self) {
-        let Stage::Formation { node } = &self.stage else {
-            return;
-        };
         if !self.can_fight() {
             return;
         }
+        let Some(battle) = self.preview() else {
+            return;
+        };
+        let Stage::Formation { node } = &self.stage else {
+            return;
+        };
         let node = node.clone();
+        self.stage = Stage::Battle {
+            node,
+            battle: Box::new(battle),
+        };
+    }
+
+    /// Formation stage: the battle that Fight would start with the party as it stands now.
+    pub fn preview(&self) -> Option<Battle> {
+        let Stage::Formation { node } = &self.stage else {
+            return None;
+        };
         let player = std::array::from_fn(|slot| {
             let member = self.party[slot].as_ref()?;
             let mut unit = Unit::new(member.hero, self.level, &self.tuning);
@@ -587,13 +601,12 @@ impl Run {
         if let Some(curse) = node.curse {
             curse.apply(&mut boons);
         }
-        let battle = Box::new(Battle::with_boons(
+        Some(Battle::with_boons(
             player,
             enemy,
             self.tuning.clone(),
             boons,
-        ));
-        self.stage = Stage::Battle { node, battle };
+        ))
     }
 
     pub fn battle(&self) -> Option<&Battle> {

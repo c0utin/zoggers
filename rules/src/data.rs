@@ -170,6 +170,50 @@ pub struct HeroDef {
     pub skill: Skill,
     /// False for enemy-only units.
     pub recruitable: bool,
+    /// A rule this hero bends, if any.
+    pub passive: Option<Passive>,
+}
+
+impl HeroDef {
+    const fn with_passive(mut self, passive: Passive) -> Self {
+        self.passive = Some(passive);
+        self
+    }
+}
+
+/// How a hero reacts to Excalibur.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Passive {
+    /// Draws Excalibur at the start of every fight.
+    RightfulKing,
+    /// Never holds Excalibur: his kills send it back to the stone.
+    LakeKeeper,
+    /// The ally holding Excalibur takes 25% less damage.
+    LadyOfTheLake,
+    /// +50% Fury against the enemy holding Excalibur.
+    SwordHungry,
+}
+
+impl Passive {
+    pub fn name(self) -> &'static str {
+        match self {
+            Passive::RightfulKing => "Rightful King",
+            Passive::LakeKeeper => "Returns It to the Lake",
+            Passive::LadyOfTheLake => "Lady of the Lake",
+            Passive::SwordHungry => "Sword-Hungry",
+        }
+    }
+
+    pub fn text(self) -> &'static str {
+        match self {
+            Passive::RightfulKing => "draws Excalibur when the fight starts",
+            Passive::LakeKeeper => {
+                "never takes Excalibur; if he defeats its holder, it returns to the stone"
+            }
+            Passive::LadyOfTheLake => "the ally holding Excalibur takes 25% less damage",
+            Passive::SwordHungry => "+50% damage to the enemy holding Excalibur",
+        }
+    }
 }
 
 /// Index into [`HEROES`].
@@ -199,6 +243,7 @@ const fn hero(
         atk,
         skill,
         recruitable: true,
+        passive: None,
     }
 }
 
@@ -246,7 +291,8 @@ pub static HEROES: &[HeroDef] = &[
             &[BuffAtk { pct: 30, rounds: 2 }],
             "All allies +30% ATK for 2 rounds",
         ),
-    ),
+    )
+    .with_passive(Passive::RightfulKing),
     hero(
         "Galahad",
         RoundTable,
@@ -276,7 +322,8 @@ pub static HEROES: &[HeroDef] = &[
             &[Damage(70), Stun],
             "70% damage and stun: the target skips its action",
         ),
-    ),
+    )
+    .with_passive(Passive::LakeKeeper),
     // Druid Circle: sustain and magic.
     hero(
         "Merlin",
@@ -307,7 +354,8 @@ pub static HEROES: &[HeroDef] = &[
             &[Heal(300)],
             "Heal an ally (300% ATK)",
         ),
-    ),
+    )
+    .with_passive(Passive::LadyOfTheLake),
     hero(
         "Bran",
         Druid,
@@ -387,7 +435,8 @@ pub static HEROES: &[HeroDef] = &[
             }],
             "130% damage, or 260% to a target at half HP or less",
         ),
-    ),
+    )
+    .with_passive(Passive::SwordHungry),
     hero(
         "Rowena",
         Saxon,
@@ -499,6 +548,15 @@ pub struct Tuning {
     pub max_rounds: u32,
     /// Damage that breaks a charge, in percent of the charger's max HP. A stun also breaks it.
     pub break_pct: i32,
+    /// Fury, in percent, of the unit holding Excalibur. 0 leaves the sword out of the game.
+    pub excalibur_pct: i32,
+    /// From this round on, all damage rises 25% a round, like Clash Royale's double elixir.
+    /// 0 turns overtime off.
+    pub overtime_round: u32,
+    /// Mana a team gains when one of its heroes falls. 0 turns vengeance off.
+    pub vengeance_mana: i32,
+    /// Turns hero passives on or off, for the lab.
+    pub passives: bool,
 }
 
 impl Default for Tuning {
@@ -515,6 +573,10 @@ impl Default for Tuning {
             synergies: true,
             max_rounds: 20,
             break_pct: 25,
+            excalibur_pct: 200,
+            overtime_round: 5,
+            vengeance_mana: 0,
+            passives: true,
         }
     }
 }

@@ -27,7 +27,15 @@ pub fn score(battle: &Battle, side: Side) -> i32 {
         .team(side)
         .mana
         .min(tuning.mana_cap - tuning.mana_per_round);
-    outcome + team_value(side) - team_value(side.other()) + 2 * kept_mana
+    // Excalibur is worth a few of its holder's hits to whoever holds it.
+    let sword = match battle.holder() {
+        Some((holder, slot)) if battle.tuning.excalibur_pct > 0 => {
+            let value = 3 * battle.unit(holder, slot).map_or(0, Unit::attack);
+            if holder == side { value } else { -value }
+        }
+        _ => 0,
+    };
+    outcome + team_value(side) - team_value(side.other()) + 2 * kept_mana + sword
 }
 
 /// A living unit is worth its HP, a bonus for still being on the board, and its lasting effects.

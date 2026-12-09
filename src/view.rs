@@ -1,11 +1,12 @@
-//! Draws the game with rectangles and text only, and rebuilds the whole screen whenever the game
-//! changes. There are no sprites and no animation: this is a board to test rules on.
+//! Draws the game with rectangles, text, and hero portraits, and rebuilds the whole screen
+//! whenever the game changes. Every screen opens with one line saying what to do now.
 
 use bevy::prelude::*;
 use bevy::ui_widgets::Button;
 use bevy::window::{PrimaryWindow, WindowResized};
 use zoggers_rules::battle::{Battle, Intent, Order, SLOTS, Side, Unit, family_tiers, fury_text};
 use zoggers_rules::data::{FAMILIES, Family, HEROES, HeroId, Reach, Virtue};
+use zoggers_rules::moments;
 use zoggers_rules::relics::{RELIC_SLOTS, Relic};
 use zoggers_rules::run::{
     DRAFT_PICKS, HERO_PRICE, INTEREST_CAP, INTEREST_STEP, Member, Node as MapNode, NodeKind,
@@ -32,6 +33,8 @@ const BAD: Color = Color::srgb(0.95, 0.47, 0.35);
 const RELIC: Color = Color::srgb(0.30, 0.22, 0.38);
 const MANA: Color = Color::srgb(0.35, 0.62, 0.98);
 
+const HUGE: f32 = 40.0;
+const COACH: f32 = 17.0;
 const TITLE: f32 = 20.0;
 const BODY: f32 = 14.0;
 const SMALL: f32 = 12.0;
@@ -42,6 +45,105 @@ fn virtue_color(virtue: Virtue) -> Color {
         Virtue::Cunning => Color::srgb(0.36, 0.74, 0.44),
         Virtue::Faith => Color::srgb(0.38, 0.62, 0.95),
     }
+}
+
+/// A hero's portrait. [`load_portraits`] gives it the image once it is spawned.
+#[derive(Component)]
+pub struct Portrait {
+    path: String,
+    dim: bool,
+}
+
+fn portrait_path(hero: Option<HeroId>) -> String {
+    let name = hero.map_or("emblem", |hero| HEROES[hero].name);
+    format!("portraits/{}.png", name.to_lowercase().replace(' ', "_"))
+}
+
+pub fn load_portraits(
+    mut commands: Commands,
+    added: Query<(Entity, &Portrait), Added<Portrait>>,
+    assets: Res<AssetServer>,
+) {
+    for (entity, portrait) in &added {
+        let mut image = ImageNode::new(assets.load(portrait.path.clone()));
+        if portrait.dim {
+            image.color = Color::srgb(0.25, 0.25, 0.25);
+        }
+        commands.entity(entity).insert(image);
+    }
+}
+
+fn portrait(ui: &mut ChildSpawnerCommands, hero: Option<HeroId>, size: f32, dim: bool) {
+    ui.spawn((
+        Portrait {
+            path: portrait_path(hero),
+            dim,
+        },
+        Node {
+            width: px(size),
+            height: px(size),
+            flex_shrink: 0.0,
+            border_radius: BorderRadius::all(px(6)),
+            ..default()
+        },
+    ));
+}
+
+/// The Excalibur icon, `height` tall.
+fn sword_icon(ui: &mut ChildSpawnerCommands, height: f32, node: Node) {
+    ui.spawn((
+        Portrait {
+            path: "portraits/excalibur.png".into(),
+            dim: false,
+        },
+        Node {
+            width: px(height * 2.0 / 3.0),
+            height: px(height),
+            flex_shrink: 0.0,
+            ..node
+        },
+    ));
+}
+
+/// Where Excalibur is, and what that means, in one bar above the board.
+fn sword_banner(ui: &mut ChildSpawnerCommands, battle: &Battle, holder: Option<usize>) {
+    // `holder` is where the sword stood at the shown moment, so the unit may have fallen since.
+    let held = holder.and_then(|id| battle.find(id));
+    let (text, color) = match held {
+        None => (
+            "Excalibur is in the stone. The first hero, yours or theirs, to defeat an enemy draws it.".to_string(),
+            TEXT,
+        ),
+        Some(unit) if unit.id < SLOTS => (
+            format!(
+                "{} holds Excalibur: x2 damage, but every enemy's basic attack now goes at {}. If {} falls, the killer takes it.",
+                unit.def().name,
+                unit.def().name,
+                unit.def().name
+            ),
+            GOOD,
+        ),
+        Some(unit) => (
+            format!(
+                "The enemy {} holds Excalibur: x2 damage, and all your heroes' basic attacks go at it. Defeat it to take the sword.",
+                unit.def().name
+            ),
+            BAD,
+        ),
+    };
+    ui.spawn((
+        Node {
+            align_items: AlignItems::Center,
+            padding: UiRect::axes(px(8), px(4)),
+            border_radius: BorderRadius::all(px(6)),
+            ..row(8.0)
+        },
+        BackgroundColor(RELIC),
+    ))
+    .with_children(|ui| {
+        sword_icon(ui, 30.0, Node::default());
+        label(ui, text, BODY, color);
+    });
 }
 
 /// The root of the drawn screen. Everything under it is replaced on each redraw.
@@ -63,7 +165,7 @@ pub fn redraw(
     for screen in &screens {
         commands.entity(screen).despawn();
     }
-    let portrait = windows
+    let tall = windows
         .single()
         .is_ok_and(|window| window.width() < window.height());
     commands
@@ -80,11 +182,14 @@ pub fn redraw(
             BackgroundColor(BACKGROUND),
         ))
         .with_children(|ui| {
+            if game.intro {
+                return intro(ui, tall);
+            }
             header(ui, &game);
             // Landscape puts the controls beside the board; portrait puts them under it.
             ui.spawn(Node {
                 flex_grow: 1.0,
-                flex_direction: if portrait {
+                flex_direction: if tall {
                     FlexDirection::Column
                 } else {
                     FlexDirection::Row
@@ -98,12 +203,12 @@ pub fn redraw(
                 ui.spawn(column(6.0, 1.0))
                     .with_children(|ui| main(ui, &game));
                 let side = Node {
-                    width: if portrait { percent(100) } else { px(400) },
+                    width: if tall { percent(100) } else { px(400) },
                     flex_shrink: 0.0,
                     ..column(6.0, 0.0)
                 };
                 ui.spawn(side)
-                    .with_children(|ui| side_panel(ui, &game, portrait));
+                    .with_children(|ui| side_panel(ui, &game, tall));
             });
         });
 }
@@ -192,37 +297,242 @@ fn panel(ui: &mut ChildSpawnerCommands, content: impl FnOnce(&mut ChildSpawnerCo
     .with_children(content);
 }
 
+/// The title screen: the goal in one sentence, then how a run goes in four steps.
+fn intro(ui: &mut ChildSpawnerCommands, tall: bool) {
+    ui.spawn(Node {
+        flex_grow: 1.0,
+        align_items: AlignItems::Center,
+        justify_content: JustifyContent::Center,
+        overflow: Overflow::scroll_y(),
+        ..column(14.0, 1.0)
+    })
+    .with_children(|ui| {
+        ui.spawn(Node {
+            align_items: AlignItems::Center,
+            ..row(16.0)
+        })
+        .with_children(|ui| {
+            portrait(ui, None, 72.0, false);
+            label(ui, "ZOGGERS", HUGE * 1.4, SELECTED);
+        });
+        label(
+            ui,
+            "Lead four heroes across three regions and defeat the witch Morgana.",
+            TITLE,
+            TEXT,
+        );
+        ui.spawn(Node {
+            flex_wrap: FlexWrap::Wrap,
+            justify_content: JustifyContent::Center,
+            flex_direction: if tall {
+                FlexDirection::Column
+            } else {
+                FlexDirection::Row
+            },
+            ..row(10.0)
+        })
+        .with_children(|ui| {
+            let steps: [(&str, &str, &[&str]); 5] = [
+                (
+                    "1. Pick your heroes",
+                    "Choose 4 heroes. Each has a colour:",
+                    &[
+                        "Red beats Green, Green beats Blue, Blue beats Red.",
+                        "A hit on the colour you beat does x1.5 damage.",
+                    ],
+                ),
+                (
+                    "2. Choose your road",
+                    "Each region has 3 stops.",
+                    &[
+                        "Fights pay gold. A shrine heals you.",
+                        "The Champion at the end guards the next region.",
+                    ],
+                ),
+                (
+                    "3. Watch the fight",
+                    "Your heroes fight on their own.",
+                    &[
+                        "The front row gets hit first.",
+                        "Heroes hit the nearest enemy in their column.",
+                    ],
+                ),
+                (
+                    "4. Grab Excalibur",
+                    "Every fight starts with the sword in the stone.",
+                    &[
+                        "The first to defeat an enemy draws it: x2 damage.",
+                        "But the whole other side attacks its holder.",
+                        "Whoever defeats the holder takes it.",
+                    ],
+                ),
+                (
+                    "5. Make the big call",
+                    "When the game says YOUR CALL, it stops.",
+                    &[
+                        "Pick the move that saves your heroes",
+                        "or breaks the boss's big attack.",
+                    ],
+                ),
+            ];
+            for (title, line, more) in steps {
+                ui.spawn((
+                    Node {
+                        width: if tall { percent(100) } else { px(228) },
+                        padding: UiRect::all(px(12)),
+                        border_radius: BorderRadius::all(px(8)),
+                        ..column(6.0, 0.0)
+                    },
+                    BackgroundColor(PANEL),
+                ))
+                .with_children(|ui| {
+                    label(ui, title, TITLE, SELECTED);
+                    label(ui, line, BODY, TEXT);
+                    for line in more {
+                        label(ui, *line, BODY, DIM);
+                    }
+                });
+            }
+        });
+        ui.spawn(Node {
+            align_items: AlignItems::Center,
+            ..row(6.0)
+        })
+        .with_children(|ui| {
+            for (index, virtue) in [Virtue::Valor, Virtue::Cunning, Virtue::Faith, Virtue::Valor]
+                .into_iter()
+                .enumerate()
+            {
+                if index > 0 {
+                    label(ui, "beats", BODY, DIM);
+                }
+                virtue_chip(ui, virtue, BODY);
+            }
+        });
+        ui.spawn(row(10.0)).with_children(|ui| {
+            big_button(ui, "Play", Action::Start);
+        });
+        ui.spawn(row(8.0)).with_children(|ui| {
+            button(ui, "New run", BUTTON, Some(Action::NewRun));
+            button(ui, "Jump to the boss", BUTTON, Some(Action::BossTrial));
+        });
+    });
+}
+
+fn big_button(ui: &mut ChildSpawnerCommands, text: &str, action: Action) {
+    let node = Node {
+        padding: UiRect::axes(px(48), px(14)),
+        justify_content: JustifyContent::Center,
+        align_items: AlignItems::Center,
+        ..default()
+    };
+    tappable(ui, node, PRIMARY, SELECTED, Some(action), |ui| {
+        label(ui, text, TITLE + 4.0, TEXT)
+    });
+}
+
+/// A virtue's colour with its colour word and name, so the triangle reads at a glance.
+fn virtue_chip(ui: &mut ChildSpawnerCommands, virtue: Virtue, size: f32) {
+    ui.spawn((
+        Node {
+            padding: UiRect::axes(px(6), px(1)),
+            border_radius: BorderRadius::all(px(4)),
+            ..default()
+        },
+        BackgroundColor(virtue_color(virtue)),
+    ))
+    .with_children(|ui| {
+        label(
+            ui,
+            format!("{} {}", virtue_word(virtue), virtue.name()),
+            size,
+            BACKGROUND,
+        )
+    });
+}
+
+fn virtue_word(virtue: Virtue) -> &'static str {
+    match virtue {
+        Virtue::Valor => "Red",
+        Virtue::Cunning => "Green",
+        Virtue::Faith => "Blue",
+    }
+}
+
+/// The road to Morgana as nine stops, with the one you are at outlined, then gold and level.
 fn header(ui: &mut ChildSpawnerCommands, game: &Game) {
     ui.spawn(Node {
         align_items: AlignItems::Center,
         justify_content: JustifyContent::SpaceBetween,
+        flex_wrap: FlexWrap::Wrap,
         ..row(8.0)
     })
     .with_children(|ui| {
-        let stop = (game.run.step % STOPS + 1).min(STOPS);
-        label(
-            ui,
-            format!(
-                "ZOGGERS   region {}/{REGIONS}, stop {stop}/{STOPS}   party level {}   gold {}   seed {}",
-                game.run.region() + 1,
-                game.run.level,
-                game.run.gold,
-                game.seed
-            ),
-            SMALL,
-            DIM,
-        );
-        ui.spawn(row(8.0)).with_children(|ui| {
+        ui.spawn(Node {
+            align_items: AlignItems::Center,
+            flex_wrap: FlexWrap::Wrap,
+            ..row(4.0)
+        })
+        .with_children(|ui| {
+            label(ui, "ZOGGERS", TITLE, SELECTED);
+            label(ui, "  Road:", SMALL, DIM);
+            for step in 0..STEPS {
+                if step > 0 && step % STOPS == 0 {
+                    label(ui, ">", SMALL, DIM);
+                }
+                let name = match step % STOPS {
+                    0 => "Skirmish",
+                    1 => "Choice",
+                    _ if step + 1 == STEPS => "MORGANA",
+                    _ => "Champion",
+                };
+                let finished = matches!(game.stage(), Stage::Won);
+                let (fill, edge, color) = if step < game.run.step || finished {
+                    (PRIMARY, EDGE, TEXT)
+                } else if step == game.run.step {
+                    (BUTTON, SELECTED, SELECTED)
+                } else {
+                    (EMPTY, EDGE, DIM)
+                };
+                let node = Node {
+                    padding: UiRect::axes(px(6), px(2)),
+                    ..default()
+                };
+                tappable(ui, node, fill, edge, None, |ui| {
+                    label(ui, name, SMALL, color)
+                });
+            }
+        });
+        ui.spawn(Node {
+            align_items: AlignItems::Center,
+            ..row(8.0)
+        })
+        .with_children(|ui| {
+            label(ui, format!("Gold {}", game.run.gold), BODY, SELECTED);
+            label(ui, format!("Level {}", game.run.level), BODY, TEXT);
+            button(ui, "How to play", BUTTON, Some(Action::HowToPlay));
             let mode = if game.auto {
-                "Battle: auto + big moments"
+                "Fights: auto"
             } else {
-                "Battle: full control"
+                "Fights: full control"
             };
             button(ui, mode, BUTTON, Some(Action::ToggleMode));
-            button(ui, "Boss trial", BUTTON, Some(Action::BossTrial));
-            button(ui, "New run", BUTTON, Some(Action::NewRun));
         });
     });
+}
+
+/// One line at the top of the main area that says what to do now.
+fn coach(ui: &mut ChildSpawnerCommands, text: impl Into<String>) {
+    ui.spawn((
+        Node {
+            padding: UiRect::axes(px(12), px(8)),
+            border: UiRect::left(px(4)),
+            ..default()
+        },
+        BackgroundColor(PANEL),
+        BorderColor::all(SELECTED),
+    ))
+    .with_children(|ui| label(ui, text, COACH, TEXT));
 }
 
 // ---- Cards ----
@@ -232,6 +542,10 @@ enum Outline {
     Plain,
     Selected,
     Target,
+    /// Auto-battle: the hero acting in this step.
+    Acting,
+    /// Auto-battle: the hero hit in this step.
+    Hit,
 }
 
 /// One hero on a board: who it is, how healthy, and what it is about to do.
@@ -248,6 +562,10 @@ struct Card {
     notes: Vec<(String, Color)>,
     outline: Outline,
     action: Option<Action>,
+    /// A big number over the card, such as the damage this step dealt.
+    popup: Option<(String, Color)>,
+    /// Holds Excalibur.
+    sword: bool,
 }
 
 fn card_node() -> Node {
@@ -263,6 +581,8 @@ fn edge_color(outline: Outline) -> Color {
         Outline::Plain => EDGE,
         Outline::Selected => SELECTED,
         Outline::Target => TARGET,
+        Outline::Acting => SELECTED,
+        Outline::Hit => BAD,
     }
 }
 
@@ -270,54 +590,95 @@ fn card(ui: &mut ChildSpawnerCommands, card: Card) {
     let def = &HEROES[card.hero];
     let (virtue, reach, families) = card.traits.clone();
     let fallen = card.hp <= 0;
-    let fill = match (fallen, card.enemy) {
-        (true, _) => EMPTY,
-        (false, true) => ENEMY,
-        (false, false) => ALLY,
+    let fill = match (fallen, card.enemy, card.outline) {
+        (true, _, _) => EMPTY,
+        (false, _, Outline::Hit) => Color::srgb(0.45, 0.15, 0.13),
+        (false, true, _) => ENEMY,
+        (false, false, _) => ALLY,
+    };
+    let node = Node {
+        border: UiRect::all(px(if matches!(card.outline, Outline::Plain) {
+            2
+        } else {
+            4
+        })),
+        ..card_node()
     };
     tappable(
         ui,
-        card_node(),
+        node,
         fill,
         edge_color(card.outline),
         card.action,
         |ui| {
             ui.spawn(Node {
-                justify_content: JustifyContent::SpaceBetween,
-                align_items: AlignItems::Center,
-                ..row(6.0)
+                align_items: AlignItems::Start,
+                ..row(8.0)
             })
             .with_children(|ui| {
-                label(ui, def.name, BODY, if fallen { DIM } else { TEXT });
-                // The virtue chip: colour and name carry the counter triangle.
-                ui.spawn((
+                portrait(ui, Some(card.hero), 64.0, fallen);
+                ui.spawn(column(3.0, 1.0)).with_children(|ui| {
+                    ui.spawn(Node {
+                        justify_content: JustifyContent::SpaceBetween,
+                        align_items: AlignItems::Center,
+                        ..row(6.0)
+                    })
+                    .with_children(|ui| {
+                        label(ui, def.name, TITLE - 2.0, if fallen { DIM } else { TEXT });
+                        virtue_chip(ui, virtue, SMALL);
+                    });
+                    if fallen {
+                        label(ui, "KNOCKED OUT", BODY, BAD);
+                        return;
+                    }
+                    health_bar(ui, card.hp, card.max_hp, card.forecast);
+                    label(
+                        ui,
+                        format!(
+                            "ATK {}  {}  {}",
+                            card.atk,
+                            reach_name(reach),
+                            family_names(&families)
+                        ),
+                        SMALL,
+                        DIM,
+                    );
+                });
+            });
+            if !fallen {
+                for (note, color) in card.notes {
+                    label(ui, note, SMALL, color);
+                }
+            }
+            if card.sword && !fallen {
+                sword_icon(
+                    ui,
+                    48.0,
                     Node {
-                        padding: UiRect::axes(px(6), px(1)),
-                        border_radius: BorderRadius::all(px(4)),
+                        position_type: PositionType::Absolute,
+                        left: px(52),
+                        top: px(30),
                         ..default()
                     },
-                    BackgroundColor(virtue_color(virtue)),
-                ))
-                .with_children(|ui| label(ui, virtue.name(), SMALL, BACKGROUND));
-            });
-            label(
-                ui,
-                format!(
-                    "{} - {} - ATK {}",
-                    family_names(&families),
-                    reach_name(reach),
-                    card.atk
-                ),
-                SMALL,
-                DIM,
-            );
-            if fallen {
-                label(ui, "fallen", SMALL, BAD);
-                return;
+                );
             }
-            health_bar(ui, card.hp, card.max_hp, card.forecast);
-            for (note, color) in card.notes {
-                label(ui, note, SMALL, color);
+            if let Some((text, color)) = card.popup {
+                // Over the portrait, where the eye already is.
+                ui.spawn((
+                    Node {
+                        position_type: PositionType::Absolute,
+                        left: px(6),
+                        top: px(6),
+                        width: px(64),
+                        height: px(64),
+                        justify_content: JustifyContent::Center,
+                        align_items: AlignItems::Center,
+                        border_radius: BorderRadius::all(px(6)),
+                        ..default()
+                    },
+                    BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.6)),
+                ))
+                .with_children(|ui| label(ui, text, HUGE * 0.8, color));
             }
         },
     );
@@ -372,7 +733,7 @@ fn health_bar(ui: &mut ChildSpawnerCommands, hp: i32, max_hp: i32, forecast: Opt
     .with_children(|ui| {
         ui.spawn((
             Node {
-                height: px(8),
+                height: px(12),
                 flex_grow: 1.0,
                 ..default()
             },
@@ -405,7 +766,7 @@ fn health_bar(ui: &mut ChildSpawnerCommands, hp: i32, max_hp: i32, forecast: Opt
             Some(after) if after > hp => GOOD,
             _ => TEXT,
         };
-        label(ui, text, SMALL, color);
+        label(ui, text, BODY, color);
     });
 }
 
@@ -499,8 +860,17 @@ fn hero_offer(ui: &mut ChildSpawnerCommands, game: &Game, hero: HeroId, action: 
     };
     let fill = if action.is_some() { ALLY } else { DISABLED };
     tappable(ui, node, fill, EDGE, action, |ui| {
-        label(ui, def.name, TITLE, TEXT);
-        label(ui, def.virtue.name(), BODY, virtue_color(def.virtue));
+        ui.spawn(Node {
+            align_items: AlignItems::Center,
+            ..row(10.0)
+        })
+        .with_children(|ui| {
+            portrait(ui, Some(hero), 96.0, false);
+            ui.spawn(column(4.0, 1.0)).with_children(|ui| {
+                label(ui, def.name, TITLE + 4.0, TEXT);
+                virtue_chip(ui, def.virtue, BODY);
+            });
+        });
         let reach = match def.reach {
             Reach::Melee => "melee (half damage from the back row)",
             Reach::Ranged => "ranged (full damage from any row)",
@@ -526,6 +896,14 @@ fn hero_offer(ui: &mut ChildSpawnerCommands, game: &Game, hero: HeroId, action: 
             SMALL,
             TEXT,
         );
+        if let Some(passive) = def.passive {
+            label(
+                ui,
+                format!("{}: {}", passive.name(), passive.text()),
+                SMALL,
+                SELECTED,
+            );
+        }
         let [two, three] = def.family.synergy_text();
         label(
             ui,
@@ -553,18 +931,28 @@ fn board(
             }
         });
     };
+    label(ui, "ENEMIES   back row, then front row", SMALL, BAD);
     line(ui, [2, 3], true);
     line(ui, [0, 1], true);
-    ui.spawn(Node {
-        justify_content: JustifyContent::SpaceAround,
-        ..row(6.0)
-    })
+    ui.spawn((
+        Node {
+            justify_content: JustifyContent::Center,
+            padding: UiRect::vertical(px(2)),
+            ..row(6.0)
+        },
+        BackgroundColor(EMPTY),
+    ))
     .with_children(|ui| {
-        label(ui, "left lane: front rows meet here", SMALL, DIM);
-        label(ui, "right lane", SMALL, DIM);
+        label(
+            ui,
+            "Heroes hit the nearest enemy in their own column, or the enemy holding Excalibur",
+            SMALL,
+            DIM,
+        );
     });
     line(ui, [0, 1], false);
     line(ui, [2, 3], false);
+    label(ui, "YOUR TEAM   front row, then back row", SMALL, GOOD);
 }
 
 fn synergy_lines(families: impl Iterator<Item = Family>) -> Vec<String> {
@@ -600,23 +988,22 @@ fn synergies(
 fn main(ui: &mut ChildSpawnerCommands, game: &Game) {
     match game.stage() {
         Stage::Draft { offers, picks_left } => {
-            label(
+            coach(
                 ui,
                 format!(
-                    "Draft your party: pick {} of {DRAFT_PICKS}",
+                    "Pick hero {} of {DRAFT_PICKS} for your party. Tip: mix colours, so you have an answer to every enemy.",
                     DRAFT_PICKS - picks_left + 1
                 ),
-                TITLE,
-                TEXT,
             );
             offers_row(ui, game, offers, Action::Draft);
         }
         Stage::Map { options, skip } => {
-            label(
+            coach(
                 ui,
-                format!("Region {}: choose your path", game.run.region() + 1),
-                TITLE,
-                TEXT,
+                format!(
+                    "Region {} of {REGIONS}: pick where to go next. Fights pay gold; tougher fights pay more.",
+                    game.run.region() + 1
+                ),
             );
             region_track(ui, game);
             ui.spawn(Node {
@@ -647,6 +1034,10 @@ fn main(ui: &mut ChildSpawnerCommands, game: &Game) {
             });
         }
         Stage::Formation { node } => {
+            coach(
+                ui,
+                "Set your team, then press Fight. The front row gets hit first: put tough heroes there. Tap two heroes to swap them.",
+            );
             let picked = match game.pick {
                 Pick::Party(position) => Some(position),
                 _ => None,
@@ -656,8 +1047,48 @@ fn main(ui: &mut ChildSpawnerCommands, game: &Game) {
                 Some(_) => Outline::Target,
                 None => Outline::Plain,
             };
+            // The fight as it would start with this line-up, its first round if it plays
+            // itself, and who would draw Excalibur first.
+            let preview = game.run.preview();
+            let round1 = preview.as_ref().and_then(|b| moments::play_out(b, &[]));
+            let sword = preview.as_ref().and_then(moments::first_sword);
+            let previewed = |side: Side, slot: usize, outline: Outline, action: Option<Action>| {
+                let (battle, round1) = (preview.as_ref()?, round1.as_ref()?);
+                let unit = battle.team(side).slots[slot].as_ref()?;
+                let mut notes = battle_notes(battle, side, slot);
+                if side == Side::Player {
+                    notes.extend(targeted_by(battle, slot));
+                }
+                if let Some((_, round)) = sword.filter(|&(id, _)| id == unit.id) {
+                    let text = match round {
+                        0 => "Holds Excalibur from the start".to_string(),
+                        round => format!("Likely draws Excalibur in round {round}"),
+                    };
+                    notes.push((text, SELECTED));
+                }
+                Some(Card {
+                    hero: unit.hero,
+                    traits: unit_traits(unit),
+                    enemy: side == Side::Enemy,
+                    hp: unit.hp,
+                    max_hp: unit.max_hp,
+                    atk: unit.attack(),
+                    forecast: round1.find(unit.id).map(|after| after.hp.max(0)),
+                    notes,
+                    outline,
+                    action,
+                    popup: None,
+                    sword: false,
+                })
+            };
             let member = |ui: &mut ChildSpawnerCommands, position: usize| {
                 let action = Some(Action::Party(position));
+                if position < SLOTS
+                    && let Some(preview) =
+                        previewed(Side::Player, position, outline(position), action)
+                {
+                    return card(ui, preview);
+                }
                 match &game.run.party[position] {
                     Some(member) => card(
                         ui,
@@ -672,6 +1103,8 @@ fn main(ui: &mut ChildSpawnerCommands, game: &Game) {
                             notes: vec![(HEROES[member.hero].skill.text.into(), DIM)],
                             outline: outline(position),
                             action,
+                            popup: None,
+                            sword: false,
                         },
                     ),
                     None => empty_slot(ui, "empty", outline(position), action),
@@ -679,9 +1112,13 @@ fn main(ui: &mut ChildSpawnerCommands, game: &Game) {
             };
             board(
                 ui,
-                |ui, slot| match node.enemies[slot] {
-                    Some(hero) => card(ui, enemy_preview(game, node, hero)),
-                    None => empty_slot(ui, "empty", Outline::Plain, None),
+                |ui, slot| match (
+                    node.enemies[slot],
+                    previewed(Side::Enemy, slot, Outline::Plain, None),
+                ) {
+                    (_, Some(preview)) => card(ui, preview),
+                    (Some(hero), None) => card(ui, enemy_preview(game, node, hero)),
+                    (None, None) => empty_slot(ui, "empty", Outline::Plain, None),
                 },
                 member,
             );
@@ -692,8 +1129,14 @@ fn main(ui: &mut ChildSpawnerCommands, game: &Game) {
                 }
             });
         }
-        Stage::Battle { battle, .. } if game.auto => auto_board(ui, battle, game.shown),
-        Stage::Battle { battle, .. } => battle_board(ui, battle, game.pick),
+        Stage::Battle { battle, .. } if game.auto => auto_board(ui, game, battle),
+        Stage::Battle { battle, .. } => {
+            coach(
+                ui,
+                "Full control: tap a hero to use a skill or swap, then End turn. Red on a health bar is what the turn will cost.",
+            );
+            battle_board(ui, battle, game.pick)
+        }
         Stage::Shop {
             heroes,
             relics,
@@ -702,7 +1145,10 @@ fn main(ui: &mut ChildSpawnerCommands, game: &Game) {
             earned,
             ..
         } => {
-            label(ui, "The shop", TITLE, TEXT);
+            coach(
+                ui,
+                "You won! Spend your gold to get stronger, then leave the shop.",
+            );
             let mut income = format!("Victory pays {} gold", earned.reward);
             if earned.interest > 0 {
                 income += &format!(", +{} interest", earned.interest);
@@ -809,8 +1255,7 @@ fn main(ui: &mut ChildSpawnerCommands, game: &Game) {
             });
         }
         Stage::Shrine => {
-            label(ui, "A shrine", TITLE, TEXT);
-            label(ui, "No fight here. Choose one:", BODY, DIM);
+            coach(ui, "A shrine: no fight here. Choose one gift.");
             ui.spawn(row(8.0)).with_children(|ui| {
                 button(
                     ui,
@@ -827,12 +1272,14 @@ fn main(ui: &mut ChildSpawnerCommands, game: &Game) {
             });
         }
         Stage::Won => {
-            label(ui, "Morgana falls. You won the run!", TITLE, GOOD);
+            label(ui, "VICTORY", HUGE * 1.5, GOOD);
+            label(ui, "Morgana falls. You won the run!", TITLE, TEXT);
             ui.spawn(row(8.0))
                 .with_children(|ui| button(ui, "New run", PRIMARY, Some(Action::NewRun)));
         }
         Stage::Lost => {
-            label(ui, "Your party has fallen.", TITLE, BAD);
+            label(ui, "DEFEAT", HUGE * 1.5, BAD);
+            label(ui, "Your party has fallen.", TITLE, TEXT);
             label(
                 ui,
                 format!(
@@ -879,6 +1326,8 @@ fn enemy_preview(game: &Game, node: &MapNode, hero: HeroId) -> Card {
         notes: vec![(HEROES[hero].skill.text.into(), DIM)],
         outline: Outline::Plain,
         action: None,
+        popup: None,
+        sword: false,
     }
 }
 
@@ -979,9 +1428,12 @@ fn battle_board(ui: &mut ChildSpawnerCommands, battle: &Battle, pick: Pick) {
                 notes: battle_notes(battle, side, slot),
                 outline,
                 action,
+                popup: None,
+                sword: battle.excalibur == Some(unit.id),
             },
         );
     };
+    sword_banner(ui, battle, battle.excalibur);
     board(
         ui,
         |ui, slot| unit_card(ui, Side::Enemy, slot),
@@ -998,10 +1450,22 @@ fn step_start(battle: &Battle, shown: usize) -> usize {
 }
 
 /// The auto-battle board. The battle has already resolved the round; HP is shown as it stood at
-/// the last revealed log line, and whoever that step hit is outlined.
-fn auto_board(ui: &mut ChildSpawnerCommands, battle: &Battle, shown: usize) {
+/// the last revealed log line. The hero acting in this step is outlined yellow, whoever it hit
+/// red, with the damage in a big number over the card.
+fn auto_board(ui: &mut ChildSpawnerCommands, game: &Game, battle: &Battle) {
+    let shown = game.shown;
     let caught_up = shown >= battle.log.len();
-    let recent = step_start(battle, shown)..shown;
+    let start = step_start(battle, shown);
+    let recent = start..shown;
+    coach(ui, narration(game, battle));
+    // Where the sword was at the last revealed line.
+    let holder = battle
+        .sword_moves
+        .iter()
+        .filter(|&&(line, _)| line < shown)
+        .last()
+        .and_then(|&(_, holder)| holder);
+    sword_banner(ui, battle, holder);
     let unit_card = |ui: &mut ChildSpawnerCommands, side: Side, slot: usize| {
         let Some(unit) = &battle.team(side).slots[slot] else {
             return empty_slot(ui, "empty", Outline::Plain, None);
@@ -1011,7 +1475,28 @@ fn auto_board(ui: &mut ChildSpawnerCommands, battle: &Battle, shown: usize) {
             .clone()
             .find(|mark| mark.line >= shown)
             .map_or(unit.hp, |mark| mark.before);
+        let change: i32 = marks
+            .clone()
+            .filter(|mark| recent.contains(&mark.line))
+            .map(|mark| mark.after - mark.before)
+            .sum();
         let hit = marks.clone().any(|mark| recent.contains(&mark.line));
+        let acting = shown > 0
+            && battle
+                .actors
+                .iter()
+                .any(|&(line, id)| line == start && id == unit.id);
+        let outline = match (acting, hit) {
+            (_, true) if change < 0 => Outline::Hit,
+            (true, _) => Outline::Acting,
+            (_, true) => Outline::Target,
+            _ => Outline::Plain,
+        };
+        let popup = match change {
+            0 => None,
+            c if c < 0 => Some((format!("-{}", -c), BAD)),
+            c => Some((format!("+{c}"), GOOD)),
+        };
         let notes = if caught_up {
             battle_notes(battle, side, slot)
         } else {
@@ -1028,8 +1513,10 @@ fn auto_board(ui: &mut ChildSpawnerCommands, battle: &Battle, shown: usize) {
                 atk: unit.attack(),
                 forecast: None,
                 notes,
-                outline: if hit { Outline::Target } else { Outline::Plain },
+                outline,
                 action: None,
+                popup,
+                sword: holder == Some(unit.id),
             },
         );
     };
@@ -1038,6 +1525,55 @@ fn auto_board(ui: &mut ChildSpawnerCommands, battle: &Battle, shown: usize) {
         |ui, slot| unit_card(ui, Side::Enemy, slot),
         |ui, slot| unit_card(ui, Side::Player, slot),
     );
+}
+
+/// What is happening right now in the auto-battle, in one plain sentence.
+fn narration(game: &Game, battle: &Battle) -> String {
+    if game.moment.is_some() {
+        return "YOUR CALL: the fight is paused. Pick a move on the right.".into();
+    }
+    let shown = game.shown.min(battle.log.len());
+    if shown >= battle.log.len() {
+        return match battle.outcome {
+            Some(Side::Player) => "You won the fight! Press Continue.".into(),
+            Some(Side::Enemy) => "Your team was defeated.".into(),
+            None => {
+                "Your heroes fight on their own. Watch the yellow hero attack the red one.".into()
+            }
+        };
+    }
+    if shown == 0 {
+        return "The fight begins. Your heroes act on their own.".into();
+    }
+    let lines: Vec<&str> = battle.log[step_start(battle, shown)..shown]
+        .iter()
+        .map(|line| line.trim())
+        .collect();
+    let first = lines.first().copied().unwrap_or("");
+    if first.starts_with("-- Round") {
+        return format!(
+            "{}: everyone gets ready.",
+            first.trim_matches(|c| c == '-' || c == ' ')
+        );
+    }
+    // Drop the Might x Fury maths from the sentence; the log on the right keeps it.
+    let rest: Vec<String> = lines[1..]
+        .iter()
+        .map(|line| match line.find(" [") {
+            Some(at) => format!(
+                "{}{}",
+                &line[..at],
+                &line[line.find(']').map_or(line.len(), |e| e + 1)..]
+            ),
+            None => line.to_string(),
+        })
+        .collect();
+    if rest.is_empty() {
+        format!("{}.", first.trim_end_matches('!'))
+    } else {
+        let rest: Vec<&str> = rest.iter().map(|line| line.trim_end_matches('!')).collect();
+        format!("{}: {}.", first.trim_end_matches('!'), rest.join(", "))
+    }
 }
 
 fn battle_outline(battle: &Battle, pick: Pick, side: Side, slot: usize) -> Outline {
@@ -1063,6 +1599,34 @@ fn battle_outline(battle: &Battle, pick: Pick, side: Side, slot: usize) -> Outli
     }
 }
 
+/// Which enemies aim at the player's hero in `slot` this round, as one note.
+fn targeted_by(battle: &Battle, slot: usize) -> Option<(String, Color)> {
+    let mut names = Vec::new();
+    for enemy in 0..SLOTS {
+        let Some(unit) = battle.unit(Side::Enemy, enemy) else {
+            continue;
+        };
+        let name = unit.def().name;
+        match battle.intent(enemy) {
+            Some(Intent::Basic { target: Some(t) }) if t == slot => names.push(name.to_string()),
+            Some(Intent::Skill { hits }) if unit.def().skill.area.hits_enemies() && hits[slot] => {
+                names.push(format!("{name}'s {}", unit.def().skill.name))
+            }
+            Some(Intent::Charging { hits }) if hits[slot] => {
+                names.push(format!("{name}'s {} next round", unit.def().skill.name))
+            }
+            _ => {}
+        }
+    }
+    let text = if names.is_empty() {
+        "Nobody targets this hero yet".to_string()
+    } else {
+        format!("Targeted by {}", names.join(", "))
+    };
+    let color = if names.is_empty() { GOOD } else { BAD };
+    Some((text, color))
+}
+
 /// Status effects, then what the unit will do when the turn ends.
 fn battle_notes(battle: &Battle, side: Side, slot: usize) -> Vec<(String, Color)> {
     let Some(unit) = battle.unit(side, slot) else {
@@ -1084,6 +1648,15 @@ fn battle_notes(battle: &Battle, side: Side, slot: usize) -> Vec<(String, Color)
         status.push(format!("ATK +{}%", unit.buff_pct));
     }
     let mut notes = Vec::new();
+    if let Some(passive) = unit.def().passive.filter(|_| battle.tuning.passives) {
+        notes.push((format!("{}: {}", passive.name(), passive.text()), DIM));
+    }
+    if battle.excalibur == Some(unit.id) {
+        notes.push((
+            "EXCALIBUR: x2 damage, every foe's attack goes at it".to_string(),
+            SELECTED,
+        ));
+    }
     if !status.is_empty() {
         notes.push((status.join(", "), SELECTED));
     }
@@ -1205,6 +1778,48 @@ fn side_panel(ui: &mut ChildSpawnerCommands, game: &Game, portrait: bool) {
                     SMALL,
                     DIM,
                 );
+                label(
+                    ui,
+                    "The cards show round 1 if the fight plays itself: who hits whom, who targets your heroes, and in red on the health bars what the round costs. Swap heroes and watch it change.",
+                    SMALL,
+                    TEXT,
+                );
+                if let Some(battle) = game.run.preview() {
+                    let text = match moments::first_sword(&battle)
+                        .and_then(|(id, round)| Some((battle.find(id)?, round)))
+                    {
+                        Some((unit, 0)) => format!(
+                            "Excalibur: {} holds it from the start, so every basic attack of the other side goes at {}.",
+                            unit.def().name,
+                            unit.def().name
+                        ),
+                        Some((unit, round)) if unit.id < SLOTS => format!(
+                            "Excalibur: your {} will likely draw it in round {round}, then every enemy's basic attack goes at {}.",
+                            unit.def().name,
+                            unit.def().name
+                        ),
+                        Some((unit, round)) => format!(
+                            "Excalibur: the enemy {} will likely draw it in round {round}. Can you kill first?",
+                            unit.def().name
+                        ),
+                        None => {
+                            "Excalibur: nobody is likely to draw it in the first rounds.".into()
+                        }
+                    };
+                    ui.spawn((
+                        Node {
+                            align_items: AlignItems::Center,
+                            padding: UiRect::axes(px(6), px(4)),
+                            border_radius: BorderRadius::all(px(6)),
+                            ..row(8.0)
+                        },
+                        BackgroundColor(RELIC),
+                    ))
+                    .with_children(|ui| {
+                        sword_icon(ui, 26.0, Node::default());
+                        label(ui, text, SMALL, TEXT);
+                    });
+                }
                 ui.spawn(row(8.0)).with_children(|ui| {
                     button(ui, "Auto-arrange", BUTTON, Some(Action::AutoArrange));
                     let fight = game.run.can_fight().then_some(Action::Fight);
@@ -1286,6 +1901,8 @@ fn rules_summary(ui: &mut ChildSpawnerCommands) {
         "Heroes use their skills when the team has the mana: 3 a round, 6 at most.",
         "Two heroes of a family switch on its synergy; three make it stronger.",
         "A charging enemy fires next round. Damage it by a quarter of its HP, or stun it, to break the charge.",
+        "Overtime: from round 5, every hit deals 25% more each round.",
+        "Excalibur: the first to defeat an enemy draws it. Its holder deals x2 damage, and every foe's basic attack goes at the holder.",
     ] {
         label(ui, line, SMALL, DIM);
     }
@@ -1294,8 +1911,14 @@ fn rules_summary(ui: &mut ChildSpawnerCommands) {
 fn auto_controls(ui: &mut ChildSpawnerCommands, game: &Game, battle: &Battle) {
     let caught_up = game.shown >= battle.log.len();
     if let Some(moment) = &game.moment {
-        label(ui, "Your call", TITLE, SELECTED);
-        label(ui, moment.reason.as_str(), BODY, TEXT);
+        label(ui, "YOUR CALL", HUGE, SELECTED);
+        label(ui, moment.reason.as_str(), COACH, TEXT);
+        label(
+            ui,
+            "The fight is paused. Each choice shows what will happen. The green ones are better than doing nothing.",
+            SMALL,
+            DIM,
+        );
         for (index, choice) in moment.choices.iter().enumerate() {
             let node = Node {
                 padding: UiRect::all(px(8)),
@@ -1309,8 +1932,8 @@ fn auto_controls(ui: &mut ChildSpawnerCommands, game: &Game, battle: &Battle) {
                 EDGE,
                 Some(Action::TakeChoice(index)),
                 |ui| {
-                    label(ui, choice.label.as_str(), BODY, TEXT);
-                    label(ui, choice.result.as_str(), SMALL, TEXT);
+                    label(ui, choice.label.as_str(), COACH, TEXT);
+                    label(ui, choice.result.as_str(), BODY, TEXT);
                 },
             );
         }
